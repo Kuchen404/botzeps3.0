@@ -19,6 +19,7 @@ import {
   type MinispielDaten,
   type SpielWoche,
   type Spieler,
+  bombenSchlaefer,
   bombentraeger,
   codeText,
   duellFuehrender,
@@ -247,11 +248,12 @@ export function minispielFuerApp(db: Db, s: SeasonZeile, tag: string, ich: strin
       };
     }
     case "bombe": {
-      const traeger = bombentraeger(d, spieler);
+      const traeger = bombentraeger(d, spieler, w);
+      const schlaefer = new Set(bombenSchlaefer(d, spieler, w));
       const letztes = (id: string) => spieler.find((sp) => sp.id === id)?.trainings.map((t) => t.datum).sort().at(-1);
       return {
         ...basis,
-        regel: "Die Bombe hängt an dem, dessen letztes Training am längsten her ist. Wer sie Sonntagabend hat, fliegt in die Luft.",
+        regel: "Die Bombe hängt an dem, dessen letztes Training am längsten her ist. Wer sie Sonntagabend hat, fliegt in die Luft. Wer seit über einer Woche nichts einträgt, pennt (💤) und kriegt sie nicht.",
         status: traeger ? (abgeschlossen ? `💥 Hochgegangen bei ${nm(traeger)}` : `💣 Tickt gerade bei ${nm(traeger)}`) : "",
         bombe: {
           id: `${s.id}:${spiel.woche}`,
@@ -259,13 +261,13 @@ export function minispielFuerApp(db: Db, s: SeasonZeile, tag: string, ich: strin
           zeitzone: gruppenZeitzone(),
           verlauf: bombenVerlauf(
             d, spieler, bombenTrainings(db, s.id, spiel.stichtag),
-            minispielZeitpunkt(s, spiel.woche, 0, gruppenZeitzone()).toISOString(), uhr.jetzt().toISOString(),
+            minispielZeitpunkt(s, spiel.woche, 0, gruppenZeitzone()).toISOString(), uhr.jetzt().toISOString(), w,
           ),
           spieler: d.spieler.map((id) => ({ id, name: nm(id), ich: id === ich })),
         },
         liste: [...d.spieler]
           .sort((a, b) => (letztes(a) ?? "").localeCompare(letztes(b) ?? ""))
-          .map((id) => eintrag(id, letztes(id) ? `zuletzt ${letztes(id)!.split("-").reverse().slice(0, 2).join(".")}.` : "noch nie")),
+          .map((id) => eintrag(id, `${schlaefer.has(id) ? "💤 pennt · " : ""}${letztes(id) ? `zuletzt ${letztes(id)!.split("-").reverse().slice(0, 2).join(".")}.` : "noch nie"}`)),
       };
     }
     case "kopfgeld": {

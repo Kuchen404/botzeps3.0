@@ -41,7 +41,7 @@ export function minispielErfolge(d: MinispielDaten, spieler: readonly Spieler[],
       break;
     }
     case "bombe":
-      gib(bombentraeger(d, spieler), "bombe_bumm");
+      gib(bombentraeger(d, spieler, w), "bombe_bumm");
       break;
     case "kopfgeld": {
       const k = kopfgeld(d, l);

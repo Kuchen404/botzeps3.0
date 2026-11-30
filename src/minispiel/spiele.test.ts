@@ -5,6 +5,7 @@ import {
   type DatenVon,
   type SpielTraining,
   type Spieler,
+  bombenSchlaefer,
   bombentraeger,
   codeText,
   duelle,
@@ -34,6 +35,11 @@ const tr = (tag: number, last: number, erstellt?: string): SpielTraining => ({
   erstellt: erstellt ?? `2026-11-0${2 + tag}T10:00:${String(id).padStart(2, "0")}Z`,
 });
 const sp = (i: string, name: string, ...trainings: SpielTraining[]): Spieler => ({ id: i, name, trainings });
+/** Training `tage` Tage vor dem Spielstart. */
+const vorWoche = (tage: number): SpielTraining => {
+  const datum = new Date(Date.parse(`${W.start}T12:00:00Z`) - tage * 86_400_000).toISOString().slice(0, 10);
+  return { id: ++id, datum, minuten: 30, faktor: 2, erstellt: `${datum}T10:00:00Z` };
+};
 const reihe = (...werte: number[]) => {
   let i = 0;
   return () => werte[i++ % werte.length]!;
@@ -113,10 +119,35 @@ describe("Tickende Bombe", () => {
 
   it("hängt an dem mit dem ältesten letzten Training, bei gleichem Tag an dem, der früher eingetragen hat", () => {
     const vorher = [sp("k", "Kevin", tr(1, 60, "2026-11-03T08:00:00Z")), sp("p", "Peter", tr(1, 60, "2026-11-03T07:00:00Z")), sp("m", "Max", tr(2, 60))];
-    expect(bombentraeger(d, vorher)).toBe("p");
-    // Wer nicht mitspielt, kriegt sie nicht; wer mitspielt und nie trainiert hat, sowieso
-    expect(bombentraeger(d, [...vorher, sp("x", "Xaver")])).toBe("p");
-    expect(bombentraeger({ ...d, spieler: [...d.spieler, "x"] }, [...vorher, sp("x", "Xaver")])).toBe("x");
+    expect(bombentraeger(d, vorher, W)).toBe("p");
+    // Wer nicht mitspielt, kriegt sie nicht
+    expect(bombentraeger(d, [...vorher, sp("x", "Xaver")], W)).toBe("p");
+  });
+
+  it("wer seit über einer Woche nichts einträgt, pennt und kriegt die Bombe nicht", () => {
+    const d2: DatenVon<"bombe"> = { ...d, spieler: [...d.spieler, "x", "y"] };
+    const alle = [
+      sp("k", "Kevin", tr(1, 60)), sp("p", "Peter", vorWoche(3)), sp("m", "Max", tr(2, 60)),
+      sp("x", "Xaver"), sp("y", "Yvonne", vorWoche(8)),
+    ];
+    expect(bombenSchlaefer(d2, alle, W)).toEqual(["x", "y"]);
+    expect(bombentraeger(d2, alle, W)).toBe("p");
+    expect(minispielMarken(d2, alle, W, 2).get("x")).toBeUndefined();
+    // Hat vor dem Spiel keiner trainiert, pennt keiner: sonst behielte der Erste die Bombe für immer
+    const leer = [sp("x", "Xaver"), sp("y", "Yvonne", vorWoche(8)), sp("k", "Kevin", tr(0, 60))];
+    expect(bombenSchlaefer({ art: "bombe", spieler: ["x", "y", "k"] }, leer, W)).toEqual([]);
+    expect(bombentraeger({ art: "bombe", spieler: ["x", "y", "k"] }, leer, W)).toBe("x");
+    // Am Sonntag gibt's trotzdem Schande
+    expect(minispielErgebnis(d2, alle, W)).toContain("💤 Xaver und Yvonne haben die ganze Woche gepennt.");
+  });
+
+  it("wer aufwacht, spielt sofort wieder mit", () => {
+    const d2: DatenVon<"bombe"> = { ...d, spieler: [...d.spieler, "x"] };
+    const vorher = [sp("k", "Kevin", tr(1, 60)), sp("p", "Peter", vorWoche(2)), sp("m", "Max", tr(2, 60)), sp("x", "Xaver")];
+    const nachher = vorher.map((s) => (s.id === "x" ? { ...s, trainings: [tr(3, 60)] } : s));
+    expect(bombentraeger(d2, vorher, W)).toBe("p");
+    expect(minispielNachTraining(d2, vorher, nachher, W, "x")).toEqual(["⏰ Xaver ist aufgewacht und spielt ab jetzt bei der Bombe mit."]);
+    expect(bombentraeger(d2, nachher, W)).toBe("p");
   });
 
   it("wer sie hat und trainiert, wirft sie weiter", () => {
