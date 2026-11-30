@@ -213,30 +213,32 @@ export function zombies(d: DatenVon<"zombie">, spieler: readonly Spieler[], w: S
 
 // ---------- Tickende Bombe ----------
 
-/** So viele Tage vor dem Spiel wird geschaut, ob jemand überhaupt noch mitmacht (Tauziehen, Bombe). */
+/** So viele Tage vor dem Spiel wird geschaut, ob jemand überhaupt noch mitmacht (Tauziehen). */
 export const INAKTIV_RUECKBLICK_TAGE = 7;
+/** Bei der Bombe großzügiger: erst wer zwei Wochen nichts einträgt, pennt. */
+export const BOMBE_RUECKBLICK_TAGE = 14;
 
 /**
- * Wer bei einem Spiel noch mitmacht: alle aus `ids`, die in den 7 Tagen vor dem Spiel oder in der
+ * Wer bei einem Spiel noch mitmacht: alle aus `ids`, die in den `tage` Tagen vor dem Spiel oder in der
  * Spielwoche bis jetzt etwas eingetragen haben. Mit dem ersten Eintrag ist man sofort wieder dabei.
  */
-export function aktiveMitspieler(ids: readonly string[], spieler: readonly Spieler[], w: SpielWoche): Set<string> {
-  const von = plusTage(w.start, -INAKTIV_RUECKBLICK_TAGE);
+export function aktiveMitspieler(ids: readonly string[], spieler: readonly Spieler[], w: SpielWoche, tage = INAKTIV_RUECKBLICK_TAGE): Set<string> {
+  const von = plusTage(w.start, -tage);
   const bis = plusTage(w.start, 6);
   return new Set(spieler.filter((sp) => ids.includes(sp.id) && sp.trainings.some((t) => t.datum >= von && t.datum <= bis)).map((sp) => sp.id));
 }
 
 /**
- * Wer bei der Bombe pennt (💤): keine Einträge in den 7 Tagen vor dem Spiel und in der Spielwoche.
+ * Wer bei der Bombe pennt (💤): keine Einträge in den 14 Tagen vor dem Spiel und in der Spielwoche.
  * Schläfer können die Bombe nicht tragen, sonst bliebe sie die ganze Woche an einem hängen, der eh nie
  * trainiert. Hat vor dem Spiel keiner was eingetragen, pennt keiner, sonst kriegte der erste, der
  * trainiert, die Bombe und würde sie nie wieder los.
  */
 export function bombenSchlaefer(d: DatenVon<"bombe">, spieler: readonly Spieler[], w: SpielWoche): string[] {
-  const von = plusTage(w.start, -INAKTIV_RUECKBLICK_TAGE);
+  const von = plusTage(w.start, -BOMBE_RUECKBLICK_TAGE);
   const jemandAktivVorher = spieler.some((sp) => d.spieler.includes(sp.id) && sp.trainings.some((t) => t.datum >= von && t.datum < w.start));
   if (!jemandAktivVorher) return [];
-  const aktiv = aktiveMitspieler(d.spieler, spieler, w);
+  const aktiv = aktiveMitspieler(d.spieler, spieler, w, BOMBE_RUECKBLICK_TAGE);
   return d.spieler.filter((id) => !aktiv.has(id));
 }
 

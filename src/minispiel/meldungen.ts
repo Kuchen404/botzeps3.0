@@ -77,7 +77,7 @@ export function minispielAnkuendigung(d: MinispielDaten, spieler: readonly Spiel
         const traeger = bombentraeger(d, spieler, w);
         return [
           "Die Bombe liegt immer bei dem, dessen letztes Training am längsten her ist. Wer trainiert, wirft sie sofort weiter.",
-          "Wer seit über einer Woche nichts eingetragen hat, pennt 💤. Den findet die Bombe nicht, aber die Schande schon.",
+          "Wer seit über zwei Wochen nichts eingetragen hat, pennt 💤. Den findet die Bombe nicht, aber die Schande schon.",
           `Sonntag um ${berichtszeit} geht sie hoch. Wer sie dann hat, ist Matsch.`,
           ...(traeger ? [`Gerade tickt sie bei ${n(namen, traeger)}.`] : []),
         ];

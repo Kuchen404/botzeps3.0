@@ -43,9 +43,9 @@ describe("Chronologischer Bombenrückblick", () => {
     expect(ids([tr("a", "2026-11-02T10:00:00Z", "2026-11-02", "2026-11-07T10:00:00Z")])).toEqual(["a", "b"]);
   });
   it("übergeht Schläfer, bis sie aufwachen", () => {
-    // c hat seit über einer Woche nichts eingetragen und pennt, bis er am Donnerstag trainiert
+    // c hat seit über zwei Wochen nichts eingetragen und pennt, bis er am Donnerstag trainiert
     const trainings = [
-      tr("a", "2026-10-30T10:00:00Z"), tr("b", "2026-10-31T10:00:00Z"), tr("c", "2026-10-20T10:00:00Z"),
+      tr("a", "2026-10-30T10:00:00Z"), tr("b", "2026-10-31T10:00:00Z"), tr("c", "2026-10-15T10:00:00Z"),
       tr("a", "2026-11-03T10:00:00Z"), tr("c", "2026-11-05T10:00:00Z"),
     ];
     expect(ids(trainings)).toEqual(["a", "b"]);

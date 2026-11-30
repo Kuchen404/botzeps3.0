@@ -253,7 +253,7 @@ export function minispielFuerApp(db: Db, s: SeasonZeile, tag: string, ich: strin
       const letztes = (id: string) => spieler.find((sp) => sp.id === id)?.trainings.map((t) => t.datum).sort().at(-1);
       return {
         ...basis,
-        regel: "Die Bombe hängt an dem, dessen letztes Training am längsten her ist. Wer sie Sonntagabend hat, fliegt in die Luft. Wer seit über einer Woche nichts einträgt, pennt (💤) und kriegt sie nicht.",
+        regel: "Die Bombe hängt an dem, dessen letztes Training am längsten her ist. Wer sie Sonntagabend hat, fliegt in die Luft. Wer seit über zwei Wochen nichts einträgt, pennt (💤) und kriegt sie nicht.",
         status: traeger ? (abgeschlossen ? `💥 Hochgegangen bei ${nm(traeger)}` : `💣 Tickt gerade bei ${nm(traeger)}`) : "",
         bombe: {
           id: `${s.id}:${spiel.woche}`,

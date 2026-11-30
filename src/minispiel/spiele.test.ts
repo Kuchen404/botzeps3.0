@@ -124,17 +124,17 @@ describe("Tickende Bombe", () => {
     expect(bombentraeger(d, [...vorher, sp("x", "Xaver")], W)).toBe("p");
   });
 
-  it("wer seit über einer Woche nichts einträgt, pennt und kriegt die Bombe nicht", () => {
+  it("wer seit über zwei Wochen nichts einträgt, pennt und kriegt die Bombe nicht", () => {
     const d2: DatenVon<"bombe"> = { ...d, spieler: [...d.spieler, "x", "y"] };
     const alle = [
-      sp("k", "Kevin", tr(1, 60)), sp("p", "Peter", vorWoche(3)), sp("m", "Max", tr(2, 60)),
-      sp("x", "Xaver"), sp("y", "Yvonne", vorWoche(8)),
+      sp("k", "Kevin", tr(1, 60)), sp("p", "Peter", vorWoche(10)), sp("m", "Max", tr(2, 60)),
+      sp("x", "Xaver"), sp("y", "Yvonne", vorWoche(15)),
     ];
     expect(bombenSchlaefer(d2, alle, W)).toEqual(["x", "y"]);
     expect(bombentraeger(d2, alle, W)).toBe("p");
     expect(minispielMarken(d2, alle, W, 2).get("x")).toBeUndefined();
     // Hat vor dem Spiel keiner trainiert, pennt keiner: sonst behielte der Erste die Bombe für immer
-    const leer = [sp("x", "Xaver"), sp("y", "Yvonne", vorWoche(8)), sp("k", "Kevin", tr(0, 60))];
+    const leer = [sp("x", "Xaver"), sp("y", "Yvonne", vorWoche(15)), sp("k", "Kevin", tr(0, 60))];
     expect(bombenSchlaefer({ art: "bombe", spieler: ["x", "y", "k"] }, leer, W)).toEqual([]);
     expect(bombentraeger({ art: "bombe", spieler: ["x", "y", "k"] }, leer, W)).toBe("x");
     // Am Sonntag gibt's trotzdem Schande
