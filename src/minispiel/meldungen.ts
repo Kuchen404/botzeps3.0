@@ -9,6 +9,7 @@ import {
   type MinispielDaten,
   type SpielWoche,
   type Spieler,
+  bombenSchlaefer,
   bombentraeger,
   codeText,
   duellFuehrender,
@@ -73,9 +74,10 @@ export function minispielAnkuendigung(d: MinispielDaten, spieler: readonly Spiel
           "Sonntag werden die Überlebenden gefeiert. Die Zombies auch, nur anders.",
         ];
       case "bombe": {
-        const traeger = bombentraeger(d, spieler);
+        const traeger = bombentraeger(d, spieler, w);
         return [
           "Die Bombe liegt immer bei dem, dessen letztes Training am längsten her ist. Wer trainiert, wirft sie sofort weiter.",
+          "Wer seit über zwei Wochen nichts eingetragen hat, pennt 💤. Den findet die Bombe nicht, aber die Schande schon.",
           `Sonntag um ${berichtszeit} geht sie hoch. Wer sie dann hat, ist Matsch.`,
           ...(traeger ? [`Gerade tickt sie bei ${n(namen, traeger)}.`] : []),
         ];
@@ -144,7 +146,7 @@ export function minispielLage(
       };
     }
     case "bombe": {
-      const traeger = bombentraeger(d, spieler);
+      const traeger = bombentraeger(d, spieler, w);
       if (!traeger) return null;
       if (tag === 6) return { text: `💣 Letzter Tag! Die Bombe tickt bei ${n(namen, traeger)}. Wer sie heute Abend hat, fliegt in die Luft.` };
       return halbzeit ? { text: `💣 Tick, tack. Halbzeit, und die Bombe liegt bei ${n(namen, traeger)}. Beweg deinen Arsch.` } : null;
@@ -217,9 +219,13 @@ export function minispielNachTraining(
         : [];
     }
     case "bombe": {
-      const alt = bombentraeger(d, vorher);
-      const neu = bombentraeger(d, nachher);
-      return alt === ich && neu && neu !== ich ? [`💣 ${n(namen, ich)} wirft die Bombe weiter! Jetzt tickt sie bei ${n(namen, neu)}.`] : [];
+      const alt = bombentraeger(d, vorher, w);
+      const neu = bombentraeger(d, nachher, w);
+      const aufgewacht = bombenSchlaefer(d, vorher, w).includes(ich) && !bombenSchlaefer(d, nachher, w).includes(ich);
+      return [
+        ...(aufgewacht ? [`⏰ ${n(namen, ich)} ist aufgewacht und spielt ab jetzt bei der Bombe mit.`] : []),
+        ...(alt === ich && neu && neu !== ich ? [`💣 ${n(namen, ich)} wirft die Bombe weiter! Jetzt tickt sie bei ${n(namen, neu)}.`] : []),
+      ];
     }
     case "kopfgeld": {
       const kv = kopfgeld(d, lv);
@@ -290,11 +296,17 @@ export function minispielErgebnis(d: MinispielDaten, spieler: readonly Spieler[]
       ].join("\n");
     }
     case "bombe": {
-      const traeger = bombentraeger(d, spieler);
+      const traeger = bombentraeger(d, spieler, w);
       if (!traeger) return "💣 Die Bombe war ein Blindgänger. Glück gehabt.";
       const letztes = spieler.find((sp) => sp.id === traeger)!.trainings.map((t) => t.datum).sort().at(-1);
       const seit = letztes ? `letztes Training am ${letztes.split("-").reverse().slice(0, 2).join(".")}.` : "ohne ein einziges Training in der ganzen Season.";
-      return `💥 BUMM! Die Bombe ist bei ${n(namen, traeger)} hochgegangen, ${seit} Wir kratzen die Reste mit dem Spachtel von der Wand.`;
+      const schlaefer = bombenSchlaefer(d, spieler, w);
+      return [
+        `💥 BUMM! Die Bombe ist bei ${n(namen, traeger)} hochgegangen, ${seit} Wir kratzen die Reste mit dem Spachtel von der Wand.`,
+        ...(schlaefer.length
+          ? [`💤 ${aufzaehlung(schlaefer.map((id) => n(namen, id)))} ${schlaefer.length === 1 ? "hat" : "haben"} die ganze Woche gepennt. Nicht mal die Bombe hat sich für ${schlaefer.length === 1 ? "den" : "die"} interessiert.`]
+          : []),
+      ].join("\n");
     }
     case "kopfgeld": {
       const k = kopfgeld(d, l);
@@ -340,7 +352,7 @@ export function minispielMarken(d: MinispielDaten, spieler: readonly Spieler[], 
   const m = new Map<string, string>();
   if (d.art === "zombie") for (const id of zombies(d, spieler, w, fertigeTage).keys()) m.set(id, "🧟");
   if (d.art === "bombe") {
-    const traeger = bombentraeger(d, spieler);
+    const traeger = bombentraeger(d, spieler, w);
     if (traeger) m.set(traeger, "💣");
   }
   if (d.art === "kopfgeld") m.set(d.gejagter, "🎯");

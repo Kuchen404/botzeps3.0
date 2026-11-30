@@ -1,5 +1,5 @@
 import type { Db } from "../db/index.js";
-import { bombentraeger, type DatenVon, type Spieler, type SpielTraining } from "./spiele.js";
+import { bombentraeger, type DatenVon, type Spieler, type SpielTraining, type SpielWoche } from "./spiele.js";
 
 export interface BombenTraining extends SpielTraining {
   spieler: string;
@@ -22,13 +22,14 @@ export function bombenVerlauf(
   trainings: readonly BombenTraining[],
   start: string,
   bis: string,
+  w: SpielWoche,
 ): BombenStation[] {
   const anfang = Date.parse(start), ende = Date.parse(bis);
   if (ende < anfang) return [];
   const bekannte = new Set(d.spieler);
   const liste = trainings.filter((t) => bekannte.has(t.spieler));
   const aktiv = new Map(liste.filter((t) => Date.parse(t.erstellt) < anfang && (!t.geloescht || Date.parse(t.geloescht) >= anfang)).map((t) => [t.id, t]));
-  const traeger = () => bombentraeger(d, spieler.map((sp) => ({ ...sp, trainings: [...aktiv.values()].filter((t) => t.spieler === sp.id) })));
+  const traeger = () => bombentraeger(d, spieler.map((sp) => ({ ...sp, trainings: [...aktiv.values()].filter((t) => t.spieler === sp.id) })), w);
   const erster = traeger();
   const verlauf: BombenStation[] = erster ? [{ traeger: erster, zeitpunkt: start, art: "start" }] : [];
   const ereignisse = liste.flatMap((t) => [

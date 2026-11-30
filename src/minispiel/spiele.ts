@@ -213,13 +213,43 @@ export function zombies(d: DatenVon<"zombie">, spieler: readonly Spieler[], w: S
 
 // ---------- Tickende Bombe ----------
 
+/** So viele Tage vor dem Spiel wird geschaut, ob jemand überhaupt noch mitmacht (Tauziehen). */
+export const INAKTIV_RUECKBLICK_TAGE = 7;
+/** Bei der Bombe großzügiger: erst wer zwei Wochen nichts einträgt, pennt. */
+export const BOMBE_RUECKBLICK_TAGE = 14;
+
+/**
+ * Wer bei einem Spiel noch mitmacht: alle aus `ids`, die in den `tage` Tagen vor dem Spiel oder in der
+ * Spielwoche bis jetzt etwas eingetragen haben. Mit dem ersten Eintrag ist man sofort wieder dabei.
+ */
+export function aktiveMitspieler(ids: readonly string[], spieler: readonly Spieler[], w: SpielWoche, tage = INAKTIV_RUECKBLICK_TAGE): Set<string> {
+  const von = plusTage(w.start, -tage);
+  const bis = plusTage(w.start, 6);
+  return new Set(spieler.filter((sp) => ids.includes(sp.id) && sp.trainings.some((t) => t.datum >= von && t.datum <= bis)).map((sp) => sp.id));
+}
+
+/**
+ * Wer bei der Bombe pennt (💤): keine Einträge in den 14 Tagen vor dem Spiel und in der Spielwoche.
+ * Schläfer können die Bombe nicht tragen, sonst bliebe sie die ganze Woche an einem hängen, der eh nie
+ * trainiert. Hat vor dem Spiel keiner was eingetragen, pennt keiner, sonst kriegte der erste, der
+ * trainiert, die Bombe und würde sie nie wieder los.
+ */
+export function bombenSchlaefer(d: DatenVon<"bombe">, spieler: readonly Spieler[], w: SpielWoche): string[] {
+  const von = plusTage(w.start, -BOMBE_RUECKBLICK_TAGE);
+  const jemandAktivVorher = spieler.some((sp) => d.spieler.includes(sp.id) && sp.trainings.some((t) => t.datum >= von && t.datum < w.start));
+  if (!jemandAktivVorher) return [];
+  const aktiv = aktiveMitspieler(d.spieler, spieler, w, BOMBE_RUECKBLICK_TAGE);
+  return d.spieler.filter((id) => !aktiv.has(id));
+}
+
 /**
  * Die Bombe hängt an dem, dessen letztes Training am längsten her ist; bei gleichem Tag an dem,
- * der früher eingetragen hat. Wer noch nie trainiert hat, hat sie sowieso.
+ * der früher eingetragen hat. Schläfer (siehe `bombenSchlaefer`) zählen nicht.
  */
-export function bombentraeger(d: DatenVon<"bombe">, spieler: readonly Spieler[]): string | null {
+export function bombentraeger(d: DatenVon<"bombe">, spieler: readonly Spieler[], w: SpielWoche): string | null {
+  const schlaefer = new Set(bombenSchlaefer(d, spieler, w));
   const kandidaten = spieler
-    .filter((sp) => d.spieler.includes(sp.id))
+    .filter((sp) => d.spieler.includes(sp.id) && !schlaefer.has(sp.id))
     .map((sp) => {
       const letztes = [...sp.trainings].sort((a, b) => b.datum.localeCompare(a.datum) || b.erstellt.localeCompare(a.erstellt))[0];
       return { id: sp.id, name: sp.name, schluessel: letztes ? `${letztes.datum} ${letztes.erstellt}` : "" };
@@ -268,20 +298,15 @@ export function gipfel(d: DatenVon<"gipfel">, spieler: readonly Spieler[], w: Sp
 
 // ---------- Tauziehen ----------
 
-/** So viele Tage vor dem Spiel schaut das Tauziehen zurück, ob jemand überhaupt noch mitmacht. */
-export const TAUZIEH_RUECKBLICK_TAGE = 7;
+/** Alter Name, siehe `INAKTIV_RUECKBLICK_TAGE`. */
+export const TAUZIEH_RUECKBLICK_TAGE = INAKTIV_RUECKBLICK_TAGE;
 
 /**
- * Wer beim Tauziehen in den Teamschnitt zählt: alle, die in den 7 Tagen vor dem Spiel oder in der
- * Spielwoche bis jetzt etwas eingetragen haben. Wer schon so lange nichts mehr macht, zieht sein Team
- * nicht mit einer Null runter; mit dem ersten Eintrag zählt er ab sofort normal mit.
+ * Wer beim Tauziehen in den Teamschnitt zählt (siehe `aktiveMitspieler`). Wer schon so lange nichts mehr
+ * macht, zieht sein Team nicht mit einer Null runter; mit dem ersten Eintrag zählt er ab sofort normal mit.
  */
 export function tauziehAktive(d: DatenVon<"tauziehen">, spieler: readonly Spieler[], w: SpielWoche): Set<string> {
-  const von = plusTage(w.start, -TAUZIEH_RUECKBLICK_TAGE);
-  const bis = plusTage(w.start, 6);
-  return new Set(
-    spieler.filter((sp) => d.spieler.includes(sp.id) && sp.trainings.some((t) => t.datum >= von && t.datum <= bis)).map((sp) => sp.id),
-  );
+  return aktiveMitspieler(d.spieler, spieler, w);
 }
 
 /**
