@@ -3,7 +3,7 @@ import { type IsoDatum, imZeitraum, plusTage } from "./datum.js";
 /** Grenzen der Fortschritts-Säule (Konzept 3.3). */
 export const FORTSCHRITT = {
   punkteProProzentFett: 10,
-  punkteProProzentMuskel: 30,
+  punkteProProzentMuskel: 10,
   untergrenze: -50,
   minMessungenKalibrierung: 3,
   minMessungenAktuell: 2,
@@ -129,7 +129,12 @@ export function fortschrittAusGruppe(punkte: readonly number[]): Fortschrittswer
   return { fettAbbauPct: 0, muskelAufbauPct: 0, punkte: median, ausGruppe: true };
 }
 
-/** Fortschrittspunkte = 10 × Fettabbau % + 30 × Muskelaufbau %, mindestens −50. */
+/**
+ * Fortschrittspunkte = 10 × Fettabbau % + 10 × Muskelaufbau %, mindestens −50.
+ * Beide gleich gewichtet: Waagen schätzen Muskelmasse als Anteil vom Gewicht, wer bei gleicher
+ * Zusammensetzung abnimmt, verliert also auf dem Papier genauso viel % Muskel wie Fett. Nur bei
+ * gleichem Faktor ist reines Ab- oder Zunehmen neutral und nur bessere Zusammensetzung zählt.
+ */
 export function fortschritt(start: Koerpermassen, aktuell: Koerpermassen): Fortschrittswertung {
   const fettAbbauPct = start.fettKg > 0 ? ((start.fettKg - aktuell.fettKg) / start.fettKg) * 100 : 0;
   const muskelAufbauPct = start.muskelKg > 0 ? ((aktuell.muskelKg - start.muskelKg) / start.muskelKg) * 100 : 0;

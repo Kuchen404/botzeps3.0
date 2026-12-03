@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aktuellerWert, fortschritt, massen, startwert, type Messung } from "./fortschritt.js";
+import { aktuellerWert, fortschritt, massen, mittelwert, startwert, type Messung } from "./fortschritt.js";
 
 const m = (datum: string, gewichtKg: number, fettPct: number, muskelPct: number): Messung => ({
   datum,
@@ -29,13 +29,21 @@ describe("Fortschritt", () => {
     expect(b.punkte).toBeCloseTo(100, 9);
   });
 
-  it("Muskelaufbau zählt dreifach", () => {
+  it("Muskelaufbau zählt wie Fettabbau", () => {
     const r = fortschritt(
       { fettKg: 20, muskelKg: 30, anzahlMessungen: 3 },
       { fettKg: 20, muskelKg: 30.6, anzahlMessungen: 3 },
     );
     expect(r.muskelAufbauPct).toBeCloseTo(2, 9);
-    expect(r.punkte).toBeCloseTo(60, 9);
+    expect(r.punkte).toBeCloseTo(20, 9);
+  });
+
+  it("Abnehmen bei gleicher Zusammensetzung ist neutral, bessere Werte zählen positiv", () => {
+    const kg = (gewicht: number, fett: number, muskel: number) => mittelwert([{ datum: "2026-11-28", gewichtKg: gewicht, fettPct: fett, muskelPct: muskel }])!;
+    const start = kg(81.3, 23.5, 36.8);
+    expect(fortschritt(start, kg(79.8, 23.5, 36.8)).punkte).toBeCloseTo(0, 9);
+    // Echter Fall aus der Gruppe: leichter, weniger Fett %, mehr Muskel % → muss Plus geben
+    expect(fortschritt(start, kg(79.8, 23.3, 36.9)).punkte).toBeGreaterThan(0);
   });
 
   it("kann negativ werden, aber nicht unter −50", () => {
