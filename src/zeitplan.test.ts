@@ -253,7 +253,7 @@ describe("Countdown der Kalibrierwoche", () => {
     expect(erster).toContain("Kalibrierung: 1 von 2 haben ihre 3 Messtage.");
     expect(erster).toContain("Noch offen: Peter (0/3)");
     expect(erster).toContain("⚖️ DIE WAAGE");
-    expect(erster).toContain("1 % mehr Muskel = 30 Punkte");
+    expect(erster).toContain("1 % mehr Muskel = 10 Punkte");
     expect(gesendet.find((g) => g.chatId === GRUPPE.id)?.appKnopf).toBe(true);
 
     // Do 08.10.: Peter hat eine Messung, die Erklärung kommt nicht nochmal

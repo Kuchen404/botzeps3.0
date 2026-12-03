@@ -131,7 +131,7 @@ Fleiß pro Woche = 10 × min(Last / 450, 1,5) + Serienbonus
            (Alltag wie Spazieren oder Garten ab ×0,5). Spazieren mit Schritten: (Schritte/min − 100) / 10, ×0,5 bis ×3; über 140 Schritte/min wird abgelehnt
   Serienbonus: 3. Woche in Folge mit Ziel +1, 4. Woche +2, ab 5. Woche +3
 
-Fortschritt = 10 × Fettabbau % + 30 × Muskelaufbau %   (mindestens −50)
+Fortschritt = 10 × Fettabbau % + 10 × Muskelaufbau %   (mindestens −50)
   Startwert = Mittel aus ≥ 3 Messungen der Kalibrierwoche
   Aktuell   = Mittel der letzten 7 Tage nach der Kalibrierung (≥ 2 Messungen, sonst die letzten 2)
 ```
