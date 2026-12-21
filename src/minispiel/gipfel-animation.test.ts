@@ -48,7 +48,7 @@ describe('Gipfelsturm: gemeinsamer Aufstieg und echte Ankünfte',()=>{
    const namen=['Pascal','Schumi','Stefanos Dimitriadis','Iraklis Dimitriadis','Kevin','Niko M.','Dimi','Doland','Gregor','Luke','Mike','Tom'],hoehe=breite*1.25;
    const spieler=namen.map((name,i)=>({id:String(i),name,ich:name==='Kevin'})),s=stand(...spieler.map(sp=>k(sp.id,sp.name==='Kevin'?.133:sp.name==='Doland'?.04:0)));
    const plan=api.gipfelPositionen(s,spieler,breite,hoehe);expect(plan.size).toBe(12);
-   for(const [id,p] of plan){const x=p.x/100*breite;expect(x).toBeGreaterThan(0);expect(x).toBeLessThan(breite);if(!['4','7'].includes(id)){expect(p.lager).toBe(true);expect(p.y).toBeGreaterThan(73);}}
+   for(const [id,p] of plan){const x=p.x/100*breite;expect(x).toBeGreaterThan(0);expect(x).toBeLessThan(breite);if(!['4','7'].includes(id)){expect(p.lager).toBe(true);expect(p.y).toBeGreaterThan(79);}}
    expect(plan.get('4').lager).toBeFalsy();expect(plan.get('4').p).toBeCloseTo(.133);
   }
  });

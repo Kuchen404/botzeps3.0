@@ -55,7 +55,7 @@ function gipfelPositionen(s,spieler,breite,hoehe){
 // Zeltplatz: versetzte Reihen von unten nach oben, die hinteren Reihen stehen halb verdeckt hinter den vorderen.
 function gipfelLager(lager,plan,belegt,breite,hoehe,w,h,label){
   if(!lager.length)return;
-  var spalte=label?Math.max(w+8,Math.min(60,(breite-8)/Math.min(lager.length,7))):w+4,schild=label?spalte-4:w,cols=Math.max(1,Math.floor((breite-8)/spalte)),unten=hoehe-label-4,frei=[];
+  var spalte=label?Math.max(w+4,Math.min(46,(breite-8)/Math.min(lager.length,9))):w+4,schild=label?spalte-4:w,cols=Math.max(1,Math.floor((breite-8)/spalte)),unten=hoehe-label-4,frei=[];
   function slots(stufe,grenze){
     var liste=[];
     for(var r=0;liste.length<lager.length&&r<60;r++){
@@ -68,9 +68,9 @@ function gipfelLager(lager,plan,belegt,breite,hoehe,w,h,label){
       }
     }return liste;
   }
-  // Das Lager bleibt im unteren Viertel; reicht der Platz nicht, rücken die Reihen enger zusammen. Ohne Namensschilder überlappen sich die Körper nie.
-  var stufen=label?[h*.55+6,h*.45+5,h*.35+4,h*.28+3]:[h+3];
-  for(var i=0;i<stufen.length&&frei.length<lager.length;i++)frei=slots(stufen[i],hoehe*.74);
+  // Das Lager bleibt im unteren Fünftel, eng gedrängt; reicht der Platz nicht, rücken die Reihen enger zusammen. Ohne Namensschilder überlappen sich die Körper nie.
+  var stufen=label?[h*.4+4,h*.32+3,h*.26+2,h*.2+2]:[h+3];
+  for(var i=0;i<stufen.length&&frei.length<lager.length;i++)frei=slots(stufen[i],hoehe*.8);
   if(frei.length<lager.length)frei=slots(stufen[stufen.length-1],0);
   // Vordere Reihen zuerst, innerhalb der Reihe von der Mitte nach außen.
   frei.sort(function(a,b){return a.r-b.r||Math.abs(a.x-breite/2)-Math.abs(b.x-breite/2);});
