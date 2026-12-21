@@ -43,6 +43,15 @@ describe('Gipfelsturm: gemeinsamer Aufstieg und echte Ankünfte',()=>{
    for(const p of plan.values()){const x=p.x/100*breite,y=p.y/100*hoehe,box={l:x-p.w/2,r:x+p.w/2,t:y-p.w*1.5,b:y};expect(box.l).toBeGreaterThanOrEqual(0);expect(box.r).toBeLessThanOrEqual(breite);expect(box.t).toBeGreaterThanOrEqual(0);expect(box.b).toBeLessThanOrEqual(hoehe);for(const b of boxen)expect(box.l<b.r&&box.r>b.l&&box.t<b.b&&box.b>b.t).toBe(false);boxen.push(box);}
   }
  });
+ it('sammelt alle ohne Punkte unten im Basislager statt sie den Pfad hinauf zu verteilen',()=>{
+  for(const breite of [270,330,448]){
+   const namen=['Pascal','Schumi','Stefanos Dimitriadis','Iraklis Dimitriadis','Kevin','Niko M.','Dimi','Doland','Gregor','Luke','Mike','Tom'],hoehe=breite*1.25;
+   const spieler=namen.map((name,i)=>({id:String(i),name,ich:name==='Kevin'})),s=stand(...spieler.map(sp=>k(sp.id,sp.name==='Kevin'?.133:sp.name==='Doland'?.04:0)));
+   const plan=api.gipfelPositionen(s,spieler,breite,hoehe);expect(plan.size).toBe(12);
+   for(const [id,p] of plan){const x=p.x/100*breite;expect(x).toBeGreaterThan(0);expect(x).toBeLessThan(breite);if(!['4','7'].includes(id)){expect(p.lager).toBe(true);expect(p.y).toBeGreaterThan(73);}}
+   expect(plan.get('4').lager).toBeFalsy();expect(plan.get('4').p).toBeCloseTo(.133);
+  }
+ });
  it('stellt eine einzelne bestätigte Ankunft auf die Gipfelplattform statt eine Reihe darunter',()=>{
   const plan=api.gipfelPositionen(stand(k('a',1,'2026-11-03T10:00:00Z')),[{id:'a'}],330,412.5);
   expect(plan.get('a').y).toBeLessThan(15);expect(plan.get('a').x).toBeGreaterThan(48);

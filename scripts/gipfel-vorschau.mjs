@@ -15,7 +15,7 @@ const grundlagen=app.slice(app.indexOf('var bossGezeigt'),app.indexOf('/* bossKa
 const szene=['runtime.js','gipfel.js'].map(f=>readFileSync(new URL('../src/miniapp/spiele/'+f,import.meta.url),'utf8')).join('\n');
 const html=`<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Botzeps · Gipfelsturm</title><style>${css}
 body{max-width:480px;margin:auto;padding:16px;background:#101b18;color:#eef2da;--text:#eef2da;--hint:#adbdab;--bg2:#1d332c;--button:#c7e395;--button-text:#1b2e24}h1{font-size:24px}label{display:block;margin:16px 0}select{font:inherit;max-width:100%;padding:10px;min-height:44px}.note{font-size:12px;color:#adbdab}
-</style><h1>Botzeps · Gipfelsturm</h1><p class="note">Vorschau mit Beispieldaten und der echten Animationslogik der Mini-App.</p><label>Verlauf <select id="szenario"><option value="live">Freitag · erste Gipfelankünfte</option><option value="ende">Wochenabschluss · Gipfelpanorama</option><option value="keiner">Wochenabschluss · niemand oben</option><option value="alle">Alle erreichen ihr Wochenziel</option><option value="korrektur">Korrigiertes Training · Fahne zurücknehmen</option><option value="fast">Fast oben · noch keine bestätigte Ankunft</option><option value="gross">80 Bergsteiger</option><option value="start">Aufbruch am Basislager</option><option value="leer">Noch keine Spieler</option></select></label><main id="demo"></main><script>${helpers}\n${grundlagen}\n${szene}
+</style><h1>Botzeps · Gipfelsturm</h1><p class="note">Vorschau mit Beispieldaten und der echten Animationslogik der Mini-App.</p><label>Verlauf <select id="szenario"><option value="live">Freitag · erste Gipfelankünfte</option><option value="ende">Wochenabschluss · Gipfelpanorama</option><option value="keiner">Wochenabschluss · niemand oben</option><option value="alle">Alle erreichen ihr Wochenziel</option><option value="korrektur">Korrigiertes Training · Fahne zurücknehmen</option><option value="fast">Fast oben · noch keine bestätigte Ankunft</option><option value="gross">80 Bergsteiger</option><option value="start">Aufbruch am Basislager</option><option value="lager">Zwölf Spieler · zehn noch im Basislager</option><option value="leer">Noch keine Spieler</option></select></label><main id="demo"></main><script>${helpers}\n${grundlagen}\n${szene}
 const figuren=${JSON.stringify(figuren)}, medien=${JSON.stringify(medien)}, BERG_BILDER=${JSON.stringify(BERG_BILDER)};
 Object.values(figuren).forEach(posen=>Object.keys(posen).forEach(p=>{posen[p]=posen[p].replace(/href="\\/api\\/figurbild\\/([^\"]+)"/g,(_,datei)=>'href="'+medien[datei]+'"');}));
 var beispiel=0;
@@ -24,6 +24,7 @@ function render(){
  const modus=document.getElementById('szenario').value;
  let spieler=[{id:'p',name:'Peter',figur:3},{id:'k',name:'Kevin',figur:0,ich:true},{id:'m',name:'Mira',figur:7},{id:'l',name:'Lea',figur:9},{id:'n',name:'Nora',figur:10}];
  if(modus==='gross')spieler=Array.from({length:80},(_,i)=>({id:String(i),name:'Bergsteiger '+(i+1),figur:i%7===0?null:[0,3,7,9,10][i%5],ich:i===79}));
+ if(modus==='lager')spieler=['Pascal','Schumi','Stefanos Dimitriadis','Iraklis Dimitriadis','Kevin','Niko M.','Dimi','Doland','Gregor','Luke','Mike','Tom'].map((name,i)=>({id:'s'+i,name,figur:i===9?null:i%12,ich:name==='Kevin'}));
  if(modus==='leer')spieler=[];
  let zeiten={};
  function stand(lasten,zeit){
@@ -34,6 +35,7 @@ function render(){
  if(modus==='keiner')werte=werte.slice(0,4);
  if(modus==='alle')werte.push({p:300,k:330,m:315,l:300,n:360});
  if(modus==='start'||modus==='leer')werte=werte.slice(0,1);
+ if(modus==='lager')werte=[{},{s4:60},{s4:60,s7:20}];
  if(modus==='gross')werte=[{},Object.fromEntries(spieler.map((sp,i)=>[sp.id,i%5*75]))];
  let verlauf=werte.map((lasten,i)=>{const zeit='2026-10-'+(19+Math.floor(i/2))+'T'+(10+i)+':00:00Z';return{art:i?'training':'start',zeitpunkt:zeit,stand:stand(lasten,zeit)};});
  if(modus==='korrektur')verlauf.push({art:'korrektur',zeitpunkt:'2026-10-23T12:00:00Z',stand:stand({p:255,k:80,m:315,l:180},'2026-10-23T12:00:00Z')});
