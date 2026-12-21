@@ -25,6 +25,8 @@ function gipfelWeg(p){
 function gipfelPositionen(s,spieler,breite,hoehe){
   var karte=gipfelKarte(s),n=spieler.length,w=Math.min(n>32?14:n>12?22:n>6?28:34,(hoehe*.14-4)/1.5),label=n>32?0:14,h=w*1.5,belegt=[],plan=new Map(),rangen=gipfelAnkuenfte(s);
   var reihe=spieler.map(function(sp,i){return{sp:sp,i:i,k:karte.get(sp.id)||{anteil:0}};}).sort(function(a,b){return Number(!!b.sp.ich)-Number(!!a.sp.ich)||gipfelAnteil(b.k)-gipfelAnteil(a.k)||a.i-b.i;});
+  // Wer noch gar nichts hat, sitzt gesammelt im Basislager am Fuß des Bergs statt verstreut auf dem Pfad.
+  var lager=reihe.filter(function(e){return gipfelAnteil(e.k)<=0;});reihe=reihe.filter(function(e){return gipfelAnteil(e.k)>0;});
   reihe.forEach(function(e){
     var p=gipfelAnteil(e.k),weg=gipfelWeg(p),x=weg.x/100*breite,y=Math.max(h+3,Math.min(hoehe-label-4,weg.y/100*hoehe)),gefunden=null,cols=Math.ceil(breite/(w+5));
     // Namensschild darf breiter als die Figur sein; die Kollisionsbox berücksichtigt das.
@@ -46,7 +48,36 @@ function gipfelPositionen(s,spieler,breite,hoehe){
     // Nur für eine geometrisch unmögliche übergroße Gruppe; alle IDs bleiben vorhanden.
     if(!gefunden)gefunden={x:8+e.i%12*7.5,y:Math.min(94,18+Math.floor(e.i/12)*6),p:p,w:w,rang:rangen.indexOf(e.sp.id)+1};
     plan.set(e.sp.id,gefunden);
-  });return plan;
+  });
+  gipfelLager(lager,plan,belegt,breite,hoehe,w,h,label);
+  return plan;
+}
+// Zeltplatz: versetzte Reihen von unten nach oben, die hinteren Reihen stehen halb verdeckt hinter den vorderen.
+function gipfelLager(lager,plan,belegt,breite,hoehe,w,h,label){
+  if(!lager.length)return;
+  var spalte=label?Math.max(w+4,Math.min(46,(breite-8)/Math.min(lager.length,9))):w+4,schild=label?spalte-4:w,cols=Math.max(1,Math.floor((breite-8)/spalte)),unten=hoehe-label-4,frei=[];
+  function slots(stufe,grenze){
+    var liste=[];
+    for(var r=0;liste.length<lager.length&&r<60;r++){
+      var y=unten-r*stufe,start=(breite-(cols-1)*spalte)/2+(r%2?spalte/2:0);
+      if(y<Math.max(h+3,grenze))break;
+      for(var c=0;c<cols;c++){
+        var x=start+c*spalte,box={l:x-spalte/2+2,r:x+spalte/2-2,t:y-h,b:y+label};
+        if(x+schild/2>breite-3)continue;
+        if(!belegt.some(function(b){return box.l<b.r&&box.r>b.l&&box.t<b.b&&box.b>b.t;}))liste.push({x:x,y:y,r:r});
+      }
+    }return liste;
+  }
+  // Das Lager bleibt im unteren Fünftel, eng gedrängt; reicht der Platz nicht, rücken die Reihen enger zusammen. Ohne Namensschilder überlappen sich die Körper nie.
+  var stufen=label?[h*.4+4,h*.32+3,h*.26+2,h*.2+2]:[h+3];
+  for(var i=0;i<stufen.length&&frei.length<lager.length;i++)frei=slots(stufen[i],hoehe*.8);
+  if(frei.length<lager.length)frei=slots(stufen[stufen.length-1],0);
+  // Vordere Reihen zuerst, innerhalb der Reihe von der Mitte nach außen.
+  frei.sort(function(a,b){return a.r-b.r||Math.abs(a.x-breite/2)-Math.abs(b.x-breite/2);});
+  lager.forEach(function(e,i){
+    var f=frei[i]||{x:8+i%12*7.5/100*breite,y:Math.min(94,18+Math.floor(i/12)*6)/100*hoehe,r:0};
+    plan.set(e.sp.id,{x:f.x/breite*100,y:f.y/hoehe*100,p:0,w:w,schild:Math.min(schild,76),rang:0,lager:true,reihe:f.r});
+  });
 }
 function gipfelSchildText(sp,rang){return(rang?'⚑ '+rang+' · ':'')+sp.name+(sp.ich?' · Du':'');}
 function gipfelSchritte(vor,nach){
@@ -87,7 +118,7 @@ window.MINISPIEL_SZENEN.gipfel=function(a){
     feld.replaceChildren();var karte=gipfelKarte(s),positionen=plan(s),elemente=new Map();root.setAttribute('data-feld',a.spieler.length>32?'gross':'normal');
     a.spieler.forEach(function(sp){var k=karte.get(sp.id)||{},p=positionen.get(sp.id),oben=gipfelOben(k),avatar=minispielAvatar(a,sp.id,oben?'jubel':gipfelAnteil(k)>0?'klettern':'bereit');
       var e=el('div',{class:'gp-laeufer'+(oben?' gp-oben':''),'data-id':sp.id,'data-ich':String(!!sp.ich),'data-oben':String(oben),'data-anteil':String(gipfelZahl(k.anteil))},[el('div',{class:'gp-koerper'},[avatar]),el('span',{class:'gp-name',text:gipfelSchildText(sp,oben?p.rang:0),title:sp.name})]);
-      e.style.left=p.x+'%';e.style.top=p.y+'%';e.style.width=p.w+'px';e.style.setProperty('--gp-figur',p.w+'px');if(p.schild)e.style.setProperty('--gp-schild',p.schild+'px');e.title=sp.name+' · '+z(k.last)+' Last'+(oben?' · '+p.rang+'. am Gipfel':'');feld.appendChild(e);elemente.set(sp.id,e);
+      e.style.left=p.x+'%';e.style.top=p.y+'%';if(p.lager&&!sp.ich)e.style.zIndex=String(4-Math.min(2,p.reihe||0));e.style.width=p.w+'px';e.style.setProperty('--gp-figur',p.w+'px');if(p.schild)e.style.setProperty('--gp-schild',p.schild+'px');e.title=sp.name+' · '+z(k.last)+' Last'+(oben?' · '+p.rang+'. am Gipfel':'');feld.appendChild(e);elemente.set(sp.id,e);
     });return elemente;
   }
   function standText(k,rang){return gipfelOben(k)?'⚑ '+rang+'. am Gipfel':gipfelZahl(k.anteil)>=.999?'Fast oben':z(gipfelZahl(k.anteil)*100)+' % · '+(gipfelZahl(k.anteil)<.25?'Basislager':'Unterwegs');}

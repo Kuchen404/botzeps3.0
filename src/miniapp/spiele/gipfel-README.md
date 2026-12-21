@@ -1,6 +1,6 @@
 # Gipfelsturm
 
-Eine gemeinsame illustrierte Bergübersicht zeigt alle Teilnehmer vom Basislager bis zur Gipfelplattform. Der gezeichnete Pfad wird über den Anteil am tatsächlichen Wochenziel parametrisiert. Figuren mit ähnlichem Fortschritt werden zur Übersicht räumlich verteilt; die Liste enthält die genauen Lastwerte, das Ziel und den Status. Große Gruppen bleiben vollständig auf demselben Berg sichtbar und verwenden kleinere Figuren.
+Eine gemeinsame illustrierte Bergübersicht zeigt alle Teilnehmer vom Basislager bis zur Gipfelplattform. Der gezeichnete Pfad wird über den Anteil am tatsächlichen Wochenziel parametrisiert. Figuren mit ähnlichem Fortschritt werden zur Übersicht räumlich verteilt; wer noch gar keine Last hat, sitzt gesammelt eng gedrängt in versetzten Reihen im Basislager (unteres Fünftel) am Fuß des Bergs statt den Pfad hinauf verteilt; die Liste enthält die genauen Lastwerte, das Ziel und den Status. Große Gruppen bleiben vollständig auf demselben Berg sichtbar und verwenden kleinere Figuren.
 
 Der Rückblick folgt den Trainingsstationen aus der API. Unterwegs werden die gemeinsamen Laufbilder verwendet, an der Felsroute eigene Vier-Phasen-Kletterzyklen für alle zwölf Avatare. Beim ersten Überqueren von 50 und 80 Prozent folgt eine kurze Nahaufnahme an der Felswand beziehungsweise im Schnee; die komplette Bergübersicht bleibt darunter sichtbar.
 
@@ -12,4 +12,4 @@ Die Szene besitzt ihre Animationen und Timer selbst. Überspringen, Ansichtswech
 
 Die API ergänzt `ziel`, die Avatarbilder `laufen`/`steigen` und drei feste `bergBilder`-Medien. Alle Dateien werden über die vorhandene feste Medien-Allowlist mit Inhalts-Hash und langfristigem Cache ausgeliefert. `scripts/berg-optimieren.mjs` normalisiert und komprimiert die Bildquellen; die Rohdateien bleiben außerhalb des Repositories.
 
-Vorschau: `npm run build` und `node scripts/gipfel-vorschau.mjs /tmp/gipfel.html`. Die eigenständige HTML-Datei enthält dieselbe Szenenlogik mit eingebetteten Figuren und Kulissen. Neun Beispiele decken laufende Expedition, Wochenabschluss, keine/alle Ankünfte, Korrektur, unbestätigte gerundete Gipfelhöhe, 80 Teilnehmer, Basislager und eine leere Gruppe ab.
+Vorschau: `npm run build` und `node scripts/gipfel-vorschau.mjs /tmp/gipfel.html`. Die eigenständige HTML-Datei enthält dieselbe Szenenlogik mit eingebetteten Figuren und Kulissen. Zehn Beispiele decken laufende Expedition, Wochenabschluss, keine/alle Ankünfte, Korrektur, unbestätigte gerundete Gipfelhöhe, 80 Teilnehmer, Basislager, zwölf Spieler mit vollem Lager und eine leere Gruppe ab.
