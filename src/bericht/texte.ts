@@ -1,6 +1,6 @@
 import { type TeamStand, type TeilnehmerStand, TEAM_BONUS_PRO_WOCHE } from "../scoring/season.js";
 import { type Kategorie, fuelle, platzKategorie, waehleSpruch } from "../texte/sprueche.js";
-import type { BossKampf } from "../scoring/boss.js";
+import { type BossKampf, bossZeichen } from "../scoring/boss.js";
 import { type ErfolgArt, TAGESSERIE_AB, erfolgText } from "../scoring/erfolge.js";
 
 export interface BerichtZusatz {
@@ -35,8 +35,8 @@ export function bossZeilen(
   const name = new Map(staende.map((st) => [st.id, st.name]));
   return (bosse ?? []).flatMap(({ name: boss, kampf }) => {
     const kopf = kampf.besiegt
-      ? `🐉 ${boss} besiegt (${kampf.schaden.toLocaleString("de-DE")} Schaden)! +${kampf.bonus} für: ${kampf.beteiligte.map((id) => name.get(id)).join(", ")}`
-      : `🐉 ${fuelle(waehleSpruch("boss_ueberlebt", undefined, zufall), { boss })} (${kampf.schaden.toLocaleString("de-DE")} von ${kampf.lebenspunkte.toLocaleString("de-DE")} Schaden)`;
+      ? `${bossZeichen(kampf.stufe)} ${boss} besiegt (${kampf.schaden.toLocaleString("de-DE")} Schaden)! +${kampf.bonus} für: ${kampf.beteiligte.map((id) => name.get(id)).join(", ")}`
+      : `${bossZeichen(kampf.stufe)} ${fuelle(waehleSpruch("boss_ueberlebt", undefined, zufall), { boss })} (${kampf.schaden.toLocaleString("de-DE")} von ${kampf.lebenspunkte.toLocaleString("de-DE")} Schaden)`;
     // Eine Zeile für alle Drückeberger statt einer pro Kopf
     const namen = kampf.drueckeberger.map((id) => name.get(id)!);
     const feiglinge =

@@ -1,6 +1,6 @@
 import { type IsoDatum, plusTage, tageZwischen, imZeitraum } from "./datum.js";
 import { type Faktor, type Training, type Wochenwertung, FLEISS, gesamtLast, werteWochen } from "./fleiss.js";
-import { type BossEinstellung, bossKampf, bossTrefferFaktor } from "./boss.js";
+import { type BossEinstellung, PLAETZCHEN, bossKampf, bossTrefferFaktor, trifftBoss } from "./boss.js";
 import {
   type Fortschrittswertung,
   type Koerpermassen,
@@ -53,7 +53,7 @@ export interface TeilnehmerStand {
   ohneWaage?: boolean;
   /** Bonus für Siege gegen Bosse, ungewichtet in `gesamt` enthalten. */
   bossBonus: number;
-  /** Schaden je Boss-Woche (Einheiten in der Schwäche doppelt, in der Resistenz halb), nur für Wochen mit Boss */
+  /** Schaden je Boss, nach Stufe (Einheiten in der Schwäche doppelt, in der Resistenz halb) */
   bossSchaden?: Record<number, number>;
   /** Gewichtete Gesamtpunkte. */
   gesamt: number;
@@ -80,6 +80,17 @@ export function wocheVon(s: Pick<SeasonEinstellungen, "start" | "wochen">, datum
   if (tage < 0) return null;
   const woche = Math.floor(tage / 7);
   return woche < s.wochen ? woche : null;
+}
+
+/**
+ * Wann der Weihnachtsboss in dieser Season kämpft und welcher Wochenbericht ihn abrechnet,
+ * oder null, wenn die Season an seinem ersten Tag nicht läuft. Endet sie früher, ist er mit ihr vorbei.
+ */
+export function plaetzchenZeitraum(s: Pick<SeasonEinstellungen, "start" | "wochen">): { von: IsoDatum; bis: IsoDatum; woche: number } | null {
+  if (wocheVon(s, PLAETZCHEN.von) === null) return null;
+  const ende = seasonEnde(s);
+  const bis = PLAETZCHEN.bis < ende ? PLAETZCHEN.bis : ende;
+  return { von: PLAETZCHEN.von, bis, woche: wocheVon(s, bis)! };
 }
 
 /**
@@ -126,9 +137,8 @@ export function teilnehmerStand(
   const wochen = werteWochen(lasten, s.wochenzielLast);
   const bossSchaden: Record<number, number> = {};
   for (const boss of s.bosse ?? []) {
-    const liste = proWoche[boss.woche];
-    if (!liste) continue;
-    bossSchaden[boss.woche] = gesamtLast(
+    const liste = proWoche.flatMap((trainings, woche) => trainings.filter((tr) => trifftBoss(boss, tr.datum, woche)));
+    bossSchaden[boss.stufe] = gesamtLast(
       liste.map((tr) => {
         const treffer = bossTrefferFaktor(boss, tr.sportartId);
         return treffer === 1 ? tr : { ...tr, faktor: (tr.faktor * treffer) as Faktor };

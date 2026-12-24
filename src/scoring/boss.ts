@@ -1,17 +1,38 @@
+import { type IsoDatum, imZeitraum } from "./datum.js";
 import type { Wochenwertung } from "./fleiss.js";
 
 /**
  * Boss-Wochen: Zweimal pro Season greift ein Boss an, in der 2. Woche und als
  * aufgepumpte Version in der vorletzten. Jeder Lastpunkt der Gruppe in dieser Woche
  * ist Schaden. Fällt er bis Wochenende, bekommt jeder, der mitgeprügelt hat, einen Bonus.
+ * Stufe 3 ist der Weihnachtsboss mit festem Zeitraum statt einer Season-Woche (siehe `PLAETZCHEN`).
  */
 export const BOSS_STUFEN = {
   1: { woche: (_wochen: number) => 1, lebenspunkteFaktor: 1.1, bonus: 5 },
   2: { woche: (wochen: number) => wochen - 2, lebenspunkteFaktor: 1.5, bonus: 10 },
+  // So stark wie der erste Boss, aber mit elf statt sieben Tagen Zeit
+  3: { lebenspunkteFaktor: 1.1, bonus: 5 },
 } as const;
 
 export type BossStufe = keyof typeof BOSS_STUFEN;
-export const STUFEN: readonly BossStufe[] = [1, 2];
+/** Stufen mit fester Season-Woche. */
+export type WochenStufe = 1 | 2;
+export const STUFEN: readonly WochenStufe[] = [1, 2];
+
+/**
+ * Der Weihnachtsboss 2026: kommt an Heiligabend und bleibt bis zum Sonntag nach Silvester,
+ * weil zwischen den Tagen kaum einer Zeit zum Trainieren hat. Er läuft neben Minispiel und
+ * regulärem Boss her, ein Training trifft dann beide.
+ */
+export const PLAETZCHEN = {
+  stufe: 3,
+  name: "Das Killer-Plätzchen",
+  von: "2026-12-24",
+  bis: "2027-01-03",
+  ankuendigung: "18:00",
+  /** Spott zwischen den Jahren, nicht am selben Abend wie der Spott des regulären Bosses */
+  spott: { datum: "2026-12-29", uhrzeit: "18:00" },
+} as const;
 
 /** Uhrzeit der Ankündigung am ersten Tag der Boss-Woche. */
 export const BOSS_ANKUENDIGUNG = "09:00";
@@ -38,13 +59,19 @@ const EMOJI: Record<(typeof BOSS_NAMEN)[number], string> = {
   "Graf Gemütlich": "🦥",
 };
 
+/** Zeichen vor den Meldungen eines Bosses in der Gruppe. */
+export function bossZeichen(stufe: BossStufe): string {
+  return stufe === PLAETZCHEN.stufe ? "🍪" : "🐉";
+}
+
 /** Bild des Bosses für die Mini App; unbekannte Namen werden zum Drachen. */
 export function bossEmoji(name: string): string {
+  if (name === PLAETZCHEN.name) return "🍪";
   return EMOJI[name as keyof typeof EMOJI] ?? "🐉";
 }
 
 /** 0-basierte Boss-Woche einer Stufe, oder null, wenn die Season zu kurz ist. */
-export function bossWoche(stufe: BossStufe, wochen: number): number | null {
+export function bossWoche(stufe: WochenStufe, wochen: number): number | null {
   return wochen >= BOSS_MIN_WOCHEN ? BOSS_STUFEN[stufe].woche(wochen) : null;
 }
 
@@ -60,13 +87,20 @@ export function bossLebenspunkte(stufe: BossStufe, teilnehmer: number, wochenzie
 
 export interface BossEinstellung {
   stufe: BossStufe;
-  /** 0-basierte Woche der Season. */
+  /** 0-basierte Woche der Season, deren Bericht den Boss abrechnet. */
   woche: number;
+  /** Fester Zeitraum (inklusive) statt der ganzen Woche `woche` */
+  zeitraum?: { von: IsoDatum; bis: IsoDatum };
   lebenspunkte: number;
   /** id der Sportart, die doppelten Schaden macht */
   schwaeche?: number | null;
   /** id der Sportart, die nur halben Schaden macht */
   resistenz?: number | null;
+}
+
+/** Ob ein Training an diesem Tag (in Season-Woche `woche`) den Boss trifft. */
+export function trifftBoss(boss: Pick<BossEinstellung, "woche" | "zeitraum">, datum: IsoDatum, woche: number | null): boolean {
+  return boss.zeitraum ? imZeitraum(datum, boss.zeitraum.von, boss.zeitraum.bis) : boss.woche === woche;
 }
 
 /** Schaden einer Einheit in der Schwäche des Bosses, als Vielfaches. */
@@ -86,12 +120,12 @@ export function bossTrefferFaktor(boss: Pick<BossEinstellung, "schwaeche" | "res
   return 1;
 }
 
-/** Schaden eines Teilnehmers am Boss: Last der Boss-Woche, Einheiten in der Schwäche doppelt. */
+/** Schaden eines Teilnehmers am Boss: Last der Boss-Woche bzw. des Zeitraums, Einheiten in der Schwäche doppelt. */
 export function bossSchadenVon(
-  boss: Pick<BossEinstellung, "woche">,
+  boss: Pick<BossEinstellung, "stufe" | "woche">,
   st: { wochen: readonly Wochenwertung[]; bossSchaden?: Readonly<Record<number, number>> },
 ): number {
-  return st.bossSchaden?.[boss.woche] ?? st.wochen[boss.woche]?.last ?? 0;
+  return st.bossSchaden?.[boss.stufe] ?? st.wochen[boss.woche]?.last ?? 0;
 }
 
 export interface BossKampf extends BossEinstellung {

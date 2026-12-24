@@ -265,6 +265,7 @@ describe("Mini App", () => {
         stufe: 1,
         woche: 2,
         aktiv: true,
+        bis: null,
         lebenspunkte: 650,
         schaden: 480,
         besiegt: false,

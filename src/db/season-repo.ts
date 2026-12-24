@@ -2,8 +2,8 @@ import type { Db } from "./index.js";
 import { teileKleinstemTeamZu } from "./team-repo.js";
 import { type Faktor, FLEISS } from "../scoring/fleiss.js";
 import type { Messung } from "../scoring/fortschritt.js";
-import { type SeasonEinstellungen, type Teilnehmer, kalibrierFenster, seasonEnde } from "../scoring/season.js";
-import { type BossEinstellung, type BossStufe, bossWoche } from "../scoring/boss.js";
+import { type SeasonEinstellungen, type Teilnehmer, kalibrierFenster, plaetzchenZeitraum, seasonEnde } from "../scoring/season.js";
+import { type BossEinstellung, type BossStufe, PLAETZCHEN, bossWoche } from "../scoring/boss.js";
 
 export interface SeasonZeile {
   id: number;
@@ -25,7 +25,7 @@ const SPALTEN =
 export type Boss = BossEinstellung & { name: string; schwaecheName?: string | null; resistenzName?: string | null };
 
 /** Bereits angekündigte Bosse der Season. */
-export function bosseDerSeason(db: Db, s: Pick<SeasonZeile, "id" | "wochen">): Boss[] {
+export function bosseDerSeason(db: Db, s: Pick<SeasonZeile, "id" | "start" | "wochen">): Boss[] {
   const zeilen = db
     .prepare(
       `SELECT b.stufe, b.name, b.lebenspunkte, b.schwaeche, sp.name AS schwaecheName, b.resistenz, re.name AS resistenzName
@@ -43,7 +43,11 @@ export function bosseDerSeason(db: Db, s: Pick<SeasonZeile, "id" | "wochen">): B
     resistenz: number | null;
     resistenzName: string | null;
   }[];
-  return zeilen.flatMap((z) => {
+  return zeilen.flatMap((z): Boss[] => {
+    if (z.stufe === PLAETZCHEN.stufe) {
+      const p = plaetzchenZeitraum(s);
+      return p ? [{ ...z, woche: p.woche, zeitraum: { von: p.von, bis: p.bis } }] : [];
+    }
     const woche = bossWoche(z.stufe, s.wochen);
     return woche === null ? [] : [{ ...z, woche }];
   });

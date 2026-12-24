@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { plaetzchenReaktion } from "../boss/plaetzchen.js";
 import { bossReaktionen } from "../boss/reaktionen.js";
 import { bossSvg } from "../boss/figur.js";
 import type { Db } from "../db/index.js";
@@ -18,7 +19,7 @@ import { plusTage } from "../scoring/datum.js";
 import { pruefeSchritte } from "../scoring/fleiss.js";
 import { type TeilnehmerStand, seasonEnde, wocheVon } from "../scoring/season.js";
 import { type Boss, bosseDerSeason } from "../db/season-repo.js";
-import { bossAnzeigename, bossEmoji, bossKampf, bossSchadenVon } from "../scoring/boss.js";
+import { bossAnzeigename, bossEmoji, PLAETZCHEN, bossKampf, bossSchadenVon, trifftBoss } from "../scoring/boss.js";
 import { alleTrainings, erfolgeDesNutzers, lebenslangeLast, ruhmeshalle } from "../db/erfolg-repo.js";
 import { ERFOLG_ARTEN, aktuelleTagesserie, istGeheim, istSchande, laengsteTagesserie, sichtbar } from "../scoring/erfolge.js";
 import { RAENGE, naechsterRang, rangFuer } from "../scoring/raenge.js";
@@ -76,14 +77,14 @@ function posen(nr: number, liste: readonly Pose[]): Partial<Record<Pose, string>
 }
 
 function bossJson(
-  bosse: readonly Boss[],
+  boss: Boss | undefined,
   staende: readonly TeilnehmerStand[],
   ich: string,
+  tag: string,
   woche: number | null,
   laeuft: boolean,
   figuren: ReadonlyMap<number, number>,
 ) {
-  const boss = bosse.filter((b) => woche !== null && b.woche <= woche).at(-1);
   if (!boss) return null;
   const k = bossKampf(boss, staende);
   const last = (st: TeilnehmerStand) => bossSchadenVon(boss, st);
@@ -100,7 +101,7 @@ function bossJson(
     const nr = figur(st);
     if (nr !== null) zeichnungen[nr] = { ...zeichnungen[nr], ...posen(nr, ["ko"]) };
   }
-  const reaktion = bossReaktionen(boss.name, boss.stufe);
+  const reaktion = boss.stufe === PLAETZCHEN.stufe ? plaetzchenReaktion() : bossReaktionen(boss.name, boss.stufe);
   return {
     ...(reaktion ? { reaktion } : {}),
     name: bossAnzeigename(boss.name, boss.stufe),
@@ -108,7 +109,9 @@ function bossJson(
     bild: bossSvg(boss.name, boss.stufe),
     stufe: boss.stufe,
     woche: boss.woche + 1,
-    aktiv: laeuft && boss.woche === woche,
+    aktiv: laeuft && trifftBoss(boss, tag, woche),
+    // Fester Zeitraum (Weihnachtsboss) statt einer Boss-Woche
+    bis: boss.zeitraum?.bis ?? null,
     lebenspunkte: k.lebenspunkte,
     schaden: k.schaden,
     besiegt: k.besiegt,
@@ -176,6 +179,7 @@ function ich(db: Db, nutzerId: number, telegramId: number) {
     const s = relevanteSeason(db, g.id, tag);
     if (!s) continue;
     const staende = berechneStand(db, s, tag);
+    const bosse = tag >= s.start ? bosseDerSeason(db, s) : [];
     const st = staende.find((x) => x.telegramId === telegramId);
     if (!st) continue;
     const ende = seasonEnde(s);
@@ -224,7 +228,8 @@ function ich(db: Db, nutzerId: number, telegramId: number) {
             })) : [],
       teams: tag >= s.start ? berechneTeams(db, s, staende).map((t) => ({ platz: t.platz, name: t.name, gesamt: runde(t.gesamt), bonus: t.bonus })) : [],
       verlauf: eigen ? { x: eigen.x, achse: verlauf.achse, reihen: eigen.reihen } : null,
-      boss: tag >= s.start ? bossJson(bosseDerSeason(db, s), staende, st.id, woche, laeuft, figurenDerSeason(db, s.id)) : null,
+      boss: bossJson(bosse.filter((b) => !b.zeitraum && woche !== null && b.woche <= woche).at(-1), staende, st.id, tag, woche, laeuft, figurenDerSeason(db, s.id)),
+      weihnachtsboss: bossJson(bosse.find((b) => b.stufe === PLAETZCHEN.stufe), staende, st.id, tag, woche, laeuft, figurenDerSeason(db, s.id)),
       minispiel: laeuft ? minispielJson(db, s, tag, st.id) : null,
       // Kämpferfigur dieser Season: gewählt, wählbar oder ab wann
       figur: {

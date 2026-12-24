@@ -1,4 +1,4 @@
-import { BOSS_STUFEN, type BossStufe, RESISTENZ_FAKTOR, SCHWAECHE_FAKTOR, bossAnzeigename } from "../scoring/boss.js";
+import { BOSS_STUFEN, type BossStufe, PLAETZCHEN, RESISTENZ_FAKTOR, SCHWAECHE_FAKTOR, bossAnzeigename } from "../scoring/boss.js";
 import { fuelle } from "../texte/sprueche.js";
 import { bossZeichnung } from "./figur.js";
 import { bossTexte } from "./texte.js";
@@ -67,8 +67,8 @@ export function steckbriefSvg(
   ${flecken}
   <rect x="30" y="30" width="540" height="${hoehe - 60}" fill="none" stroke="${tinte}" stroke-width="2" stroke-dasharray="10 6"/>
   <text x="300" y="112" font-size="82" font-weight="900" text-anchor="middle" fill="${rot}" letter-spacing="6">WANTED</text>
-  <text x="300" y="148" font-size="22" font-weight="700" text-anchor="middle" fill="${tinte}" letter-spacing="3">${stufe === 2 ? "AUFGEPUMPT UND GEFÄHRLICH" : "TOT ODER LEBENDIG"}</text>
-  <rect x="120" y="170" width="360" height="360" fill="${stufe === 2 ? "#4a0d0f" : "#2d1846"}" stroke="${tinte}" stroke-width="4"/>
+  <text x="300" y="148" font-size="22" font-weight="700" text-anchor="middle" fill="${tinte}" letter-spacing="3">${stufe === 2 ? "AUFGEPUMPT UND GEFÄHRLICH" : stufe === PLAETZCHEN.stufe ? "FROHES FEST, IHR LUSCHEN" : "TOT ODER LEBENDIG"}</text>
+  <rect x="120" y="170" width="360" height="360" fill="${stufe === 2 ? "#4a0d0f" : stufe === PLAETZCHEN.stufe ? "#16402f" : "#2d1846"}" stroke="${tinte}" stroke-width="4"/>
   <clipPath id="rahmen"><rect x="120" y="170" width="360" height="360"/></clipPath>
   <g clip-path="url(#rahmen)"><g transform="translate(288 356) scale(1.25) translate(-120 -128)">${bossZeichnung(name, stufe)}</g></g>
   ${titel.map((z, i) => `<text x="300" y="${590 + i * 40}" font-size="36" font-weight="900" text-anchor="middle" fill="${tinte}">${esc(z)}</text>`).join("")}

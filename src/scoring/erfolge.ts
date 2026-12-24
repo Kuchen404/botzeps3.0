@@ -48,6 +48,7 @@ export const ERFOLGE = {
   boss_chips: { titel: "Krümelmonster", beschreibung: "die Chipstüte des Grauens zerknüllt", geheim: true },
   boss_lieferdienst: { titel: "Annahme verweigert", beschreibung: "den Lieferdienst-Lord vom Roller getreten", geheim: true },
   boss_gemuetlich: { titel: "Faultierschreck", beschreibung: "Graf Gemütlich aus der Hängematte getreten", geheim: true },
+  boss_plaetzchen: { titel: "Krümel-Killer", beschreibung: "das Killer-Plätzchen an Weihnachten zerbröselt", geheim: true },
   bossjaeger: { titel: "Bossjäger", beschreibung: "3 verschiedene Bosse erlegt" },
 
   // Minispiele
@@ -99,6 +100,7 @@ export const BOSS_ERFOLGE: Readonly<Record<string, ErfolgArt>> = {
   "Die Chipstüte des Grauens": "boss_chips",
   "Der Lieferdienst-Lord": "boss_lieferdienst",
   "Graf Gemütlich": "boss_gemuetlich",
+  "Das Killer-Plätzchen": "boss_plaetzchen",
 };
 
 /** So viele verschiedene Bosse braucht der Bossjäger. */
