@@ -1,4 +1,4 @@
-import type { BossStufe } from "../scoring/boss.js";
+import type { BossStufe, WochenStufe } from "../scoring/boss.js";
 
 /**
  * Was jeder Boss sagt und was auf seinem Steckbrief steht. Platzhalter:
@@ -66,6 +66,13 @@ const TEXTE: Record<string, BossTexte> = {
     drohung: "Guten Abend, meine Herrschaften. Ich habe Zeit. Sehr viel Zeit. {opfer}, wir zwei haben viel gemeinsam. Vor allem die Geschwindigkeit.",
     spott: "Ahh, Donnerstag. Ich habe kaum einen Kratzer, und ich bin nicht mal wach. {namen}, ihr seid ja langsamer als ich.",
   },
+  "Das Killer-Plätzchen": {
+    vorzeichen: "Es riecht nach Zimt. Und nach Angst. In der Küche ist die Ofentür von innen aufgegangen.",
+    schwaeche: "kalter Milch",
+    zuletztGesehen: "auf dem bunten Teller von {opfer}, zwischen Portion drei und vier",
+    drohung: "Frohe Weihnachten, ihr Mastgänse! Einer geht noch? Ich geh auf eure Hüften, und da bleib ich bis Ostern. {opfer}, bei dir hab ich schon ein Zimmer.",
+    spott: "Na, noch in Jogginghose am Raclette? Ich hab kaum einen Krümel verloren. {namen}, macht den Mund auf, Nachschub kommt.",
+  },
 };
 
 export function bossTexte(name: string): BossTexte {
@@ -74,6 +81,7 @@ export function bossTexte(name: string): BossTexte {
 
 /** Die erste Etappe des Auftritts. */
 export function bossBeben(stufe: BossStufe, kamSchonMal: boolean): string {
+  if (stufe === 3) return "🎄 Stille Nacht? Am Arsch. In der Küche rumpelt es, und das ist nicht die Weihnachtsgans.";
   if (stufe === 1) return "⚠️ Achtung. Der Boden bebt. Irgendwas kommt auf euch zu.";
   return kamSchonMal
     ? "⚠️ Aus dem Keller kommen Geräusche. Hantelklirren. Stöhnen. Das Klicken einer Spritze."
@@ -81,7 +89,7 @@ export function bossBeben(stufe: BossStufe, kamSchonMal: boolean): string {
 }
 
 /** Teaser am Abend vor der Boss-Woche. */
-export function bossTeaser(stufe: BossStufe, kamSchonMal: boolean): string {
+export function bossTeaser(stufe: WochenStufe, kamSchonMal: boolean): string {
   return stufe === 1
     ? "👀 Morgen früh um 9 kommt was. Esst heute nochmal ordentlich, ihr werdet die Kraft brauchen."
     : kamSchonMal
@@ -93,3 +101,23 @@ export function bossTeaser(stufe: BossStufe, kamSchonMal: boolean): string {
 export const BOSS_BLUTET = "🩸 {boss} blutet! Nur noch die Hälfte übrig. Drauf da, jetzt nicht nachlassen!";
 /** Donnerstag, wenn schon mehr als die Hälfte geschafft ist. */
 export const BOSS_NERVOES = "😰 {boss} wird nervös. Donnerstag und schon über die Hälfte weg. Noch ein paar Einheiten und er liegt.";
+/** Dasselbe für den Weihnachtsboss, dessen Zwischenruf nicht am Donnerstag kommt. */
+export const PLAETZCHEN_NERVOES = "😰 {boss} bröselt. Zwischen den Tagen schon über die Hälfte weg, trotz Raclette. Gebt ihm den Rest!";
+/** Wenn wieder ein Viertel ab ist (Index = `knabberStufe`). */
+export const PLAETZCHEN_ANGEKNABBERT = [
+  "",
+  "🦷 Happs! Dem Killer-Plätzchen fehlt ein Stück vom Kopf. Viel war da eh nicht drin.",
+  "🦷 Knack! Der linke Arm ist ab. Es ist nur noch die Hälfte wert, dranbleiben!",
+  "🦷 Krach! Ein Bein weniger. Das Killer-Plätzchen hüpft und flucht, gebt ihm den letzten Bissen!",
+] as const;
+
+/** Morgenmeldung, wenn gestern keiner trainiert hat. */
+export const PLAETZCHEN_GENASCHT = "🍪 Gestern hat ihn keiner angefasst, ihr faulen Säcke. Das Killer-Plätzchen hat sich {menge} Lebenspunkte zurückgefuttert und rülpst euch ins Gesicht.";
+
+/** Morgenansage zu den Festtagen. */
+export const FESTTAG_ANSAGEN: Readonly<Record<string, string>> = {
+  "2026-12-25": "🍗 Gänsebraten-Bonus! Ihr seid vollgefressen bis unters Kinn, also raus mit euch: Jede Einheit macht heute 1,5× Schaden gegen das Killer-Plätzchen.",
+  "2026-12-26": "🍗 Zweiter Feiertag, zweite Portion: Der Gänsebraten-Bonus gilt nochmal, 1,5× Schaden gegen das Killer-Plätzchen. Verwandtschaft nervt? Geht laufen.",
+  "2026-12-31": "🎆 Böller-Bonus! Jede Einheit knallt heute doppelt gegen das Killer-Plätzchen. Erst schwitzen, dann saufen.",
+  "2027-01-01": "🥴 Kater-Bonus! Wer heute die Augen aufkriegt und trainiert, macht doppelten Schaden gegen das Killer-Plätzchen. Frohes Neues, ihr Schnapsleichen.",
+};

@@ -52,6 +52,11 @@ function bossAuftrittProfil(motiv, stufe) {
       start = [pose(0, -90, -6, .9), pose(-9, -58, -3, .95), pose(7, -29, 3), kontakt];
       ende = [kontakt, pose(0, -4, 2), ruhe];
       dauer = 1150; wucht = .35; break;
+    case "plaetzchen": // Kullert wie ein Keksrad herein und bleibt nach einem Wackler stehen.
+      kontakt = pose(0, 4, 6, druck, 2 - druck);
+      start = [pose(-150, 0, -360, .85), pose(-75, 0, -180), pose(-20, -6, -40), kontakt];
+      ende = [kontakt, pose(0, -sprung, -8), pose(0, 0, 4), ruhe];
+      dauer = 820; wucht = 2; break;
     default: // Sofa und unbekannte ältere Bosse landen schwer von oben.
       motiv = motiv === "sofa" ? "sofa" : "standard";
       start = [pose(0, -175, -3, .7), pose(0, -25, 0, 1.02), kontakt];
@@ -71,6 +76,27 @@ function bossTrefferWucht(schaden, lebenspunkte) {
     ring: 46 + 50 * w, schrift: 22 + 14 * w, pause: 60 + 50 * w, partikel: 4 + Math.round(4 * w) };
 }
 
+/** Wie weit das Killer-Plätzchen angeknabbert ist: 0 (ganz) bis 3 (unter einem Viertel), wie knabberStufe auf dem Server. */
+function bossKnabberStufe(schaden, lebenspunkte) {
+  return Math.max(0, Math.min(3, Math.floor(Math.max(0, schaden) / Math.max(1, lebenspunkte) * 4)));
+}
+
+/** Schnee, Lichterkette und Feuerwerk der Weihnachtsarena; reine Dekoration. */
+function bossFestDeko() {
+  var schnee = [], lichter = [], feuer = [];
+  for (var i = 0; i < 22; i++) {
+    var gross = 2 + i % 3 * 1.5;
+    schnee.push(el("i", { style: "left:" + (i * 37 % 100) + "%;width:" + gross + "px;height:" + gross + "px;animation-duration:" + (6 + i % 5 * 1.3) + "s;animation-delay:-" + (i * 1.7 % 9) + "s" }));
+  }
+  for (var n = 0; n < 9; n++) lichter.push(el("i", { style: "left:" + (4 + n * 11.5) + "%;top:" + [4, 9, 12, 9][n % 4] + "px;--licht:" + ["#ff4d4d", "#ffd23f", "#4dd17a", "#59b4ff"][n % 4] + ";animation-delay:-" + (n % 4 * .45) + "s" }));
+  [[20, 24, "#ffd23f"], [80, 18, "#ff6b6b"], [52, 11, "#7ee0ff"], [12, 52, "#8dff9a"], [88, 48, "#ff9df0"]].forEach(function (f, k) {
+    var strahlen = [];
+    for (var w = 0; w < 12; w++) strahlen.push(el("b", { style: "transform:rotate(" + w * 30 + "deg)" }));
+    feuer.push(el("i", { style: "left:" + f[0] + "%;top:" + f[1] + "%;color:" + f[2] + ";animation-delay:" + k * .55 + "s" }, strahlen));
+  });
+  return [el("div", { class: "boss-schnee", "aria-hidden": "true" }, schnee), el("div", { class: "boss-lichter", "aria-hidden": "true" }, lichter), el("div", { class: "boss-feuerwerk", "aria-hidden": "true" }, feuer)];
+}
+
 function bossSchweinTreffer(schaden, lebenspunkte) {
   return Math.max(0, schaden) / Math.max(1, lebenspunkte) >= .1 ? 'trefferGross' : 'trefferKlein';
 }
@@ -78,6 +104,28 @@ function bossSchweinTreffer(schaden, lebenspunkte) {
 function bossSchweinZustand(schaden, lebenspunkte) {
   var rest = Math.max(0, lebenspunkte - Math.max(0, schaden)) / Math.max(1, lebenspunkte);
   return rest <= .25 ? 'nervoes' : rest <= .6 ? 'knurrend' : 'selbstsicher';
+}
+
+/** Kurzname eines Bosses: der Weihnachtsboss hat einen festen Zeitraum statt einer Boss-Woche. */
+function bossTitel(b) {
+  if (b.bis) return "🎄 Weihnachtsboss" + (b.aktiv ? " bis " + datum(b.bis) : "");
+  return (b.aktiv ? "🐉 Boss-Woche " : "🐉 Boss aus Woche ") + b.woche;
+}
+
+/** Laufen zwei Bosse gleichzeitig, wählt man oben, welchen man sieht. Es kämpft immer nur einer auf der Bühne. */
+var bossAuswahl = {};
+function bossBereich(bosse, kontext) {
+  if (bosse.length === 1) return bossKarte(bosse[0], kontext);
+  var buehne = el("div", {}), knoepfe = bosse.map(function (b) {
+    return el("button", { text: b.emoji + " " + b.name, onclick: function () { zeige(b); } });
+  });
+  function zeige(b) {
+    bossAuswahl[kontext] = b.name;
+    knoepfe.forEach(function (k, i) { k.className = "knopf" + (bosse[i] === b ? "" : " leise"); k.setAttribute("aria-pressed", String(bosse[i] === b)); });
+    buehne.replaceChildren(bossKarte(b, kontext));
+  }
+  zeige(bosse.find(function (b) { return b.name === bossAuswahl[kontext]; }) || bosse[0]);
+  return el("div", {}, [el("div", { class: "boss-auswahl" }, knoepfe), buehne]);
 }
 
 function bossKarte(b, kontext) {
@@ -90,7 +138,7 @@ function bossKarte(b, kontext) {
   var illustriert = !!bild.querySelector(".boss-illustriert");
   var auftrittProfil = bossAuftrittProfil(b.reaktion && b.reaktion.motiv, b.stufe);
   if (illustriert) bild.classList.add("neu");
-  var reaktionGeladen = false, erwarteteBossPose = "bereit", sequenzAktiv = null, sequenzMarke = 0, rig = null, rigBelebt = false, rigWucht = 1, rigSofort = true;
+  var reaktionGeladen = !!(b.reaktion && !b.reaktion.atlas), erwarteteBossPose = "bereit", sequenzAktiv = null, sequenzMarke = 0, rig = null, rigBelebt = false, rigWucht = 1, rigSofort = true;
   var sequenzen = b.name === "Der innere Schweinehund" && b.stufe === 1 && b.reaktion && b.reaktion.sequenzen || {};
   var sequenzLaden = bossSequenzenLaden(sequenzen);
   // Früh laden; auf langsamen Verbindungen bleibt die neutrale Figur bis dahin sichtbar.
@@ -134,15 +182,15 @@ function bossKarte(b, kontext) {
   });
   if (!b.kaempfer.length) reihe.appendChild(el("div", { class: "hint", style: "width:auto;color:#ddd", text: "Noch keiner hat sich getraut." }));
   var status = el("div", { class: "boss-kampf-status", role: "status", "aria-live": "polite" });
-  var arena = el("div", { class: "arena boss-arcade" + (b.stufe === 2 ? " stufe2" : "") + (illustriert ? " illustriert" : ""), "data-kampfphase": "bereit" }, [
+  var arena = el("div", { class: "arena boss-arcade" + (b.stufe === 2 ? " stufe2" : b.bis ? " weihnachten" : "") + (illustriert ? " illustriert" : ""), "data-kampfphase": "bereit" }, [
     el("div", { class: "lp" }, [spur, rest, lpText]), kamera, status, reihe
   ]);
+  if (b.bis) bossFestDeko().reverse().forEach(function (d) { arena.insertBefore(d, arena.firstChild); });
   var info = el("div", { class: "bossinfo" });
   var nochmal = el("button", { class: "knopf leise", text: "↻ Nochmal kämpfen", onclick: function () { spiele(true); } });
   var skip = el("button", { class: "knopf leise", text: "Überspringen", onclick: function () { abbrechen(); starteRuhe(); } });
   var steuerung = el("div", { class: "boss-steuerung" }, [skip, nochmal]);
-  var titel = (b.aktiv ? "🐉 Boss-Woche " : "🐉 Boss aus Woche ") + b.woche;
-  var karteElement = karte(titel, [el("div", { class: "gross", style: "font-size:20px", text: b.name }), arena, info, steuerung]);
+  var karteElement = karte(bossTitel(b), [el("div", { class: "gross", style: "font-size:20px", text: b.name }), arena, info, steuerung]);
   var auftrittSchluessel = JSON.stringify([kontext || "", b.name, b.woche, b.stufe]);
   var durchlauf = 0, animationen = new Set(), wartende = new Map(), angreifer = null, quelle = null, ruheAktiv = false, ruheMarke = 0, ruheIndex = 0, ruheBlick = 0, gezeigterSchaden = b.schaden;
   var schluessel = JSON.stringify([kontext || "", b.name, b.woche, b.stufe, b.schaden, b.besiegt, b.kaempfer.map(function (k) { return [k.name, k.schaden]; })]);
@@ -177,6 +225,9 @@ function bossKarte(b, kontext) {
     if (pose === 'bereit') { var zustand = bossSchweinZustand(gezeigterSchaden, b.lebenspunkte), sequenz = zustand === 'nervoes' ? 'zustandNervoes' : zustand === 'knurrend' ? 'zustandKnurren' : 'zustandSelbstsicher'; if (sequenzVerfuegbar(sequenz)) { sequenzBild(sequenz, 0); if (rig) rig.bewegung(sequenz, 4300, 1); return; } }
     if (rig) rig.stop();
     bild.removeAttribute('data-boss-sequenz');
+    var stufen = b.reaktion && b.reaktion.stufen, form = stufen && pose !== "ko" && stufen[bossKnabberStufe(gezeigterSchaden, b.lebenspunkte)];
+    if (form) { bild.setAttribute("data-boss-pose", pose); bild.setAttribute("data-knabber", String(stufen.indexOf(form))); bild.innerHTML = form[pose]; return; }
+    bild.removeAttribute("data-knabber");
     var svg = pose !== "bereit" && reaktionGeladen && b.reaktion && b.reaktion[pose];
     bild.setAttribute("data-boss-pose", svg ? pose : "bereit");
     if (b.bild) bild.innerHTML = svg || b.bild;
@@ -229,7 +280,8 @@ function bossKarte(b, kontext) {
       doenerteller: { teile: ["salat", "tomate", "pommes", "kraut"], hoehe: .5 },
       bierbauch: { teile: ["schaum", "schaum", "hopfen"], hoehe: .45 },
       lieferdienst: { teile: ["karton", "zettel", "tuete"], hoehe: .4 },
-      gemuetlich: { teile: ["glanz", "fell", "knopf"], hoehe: .35 }
+      gemuetlich: { teile: ["glanz", "fell", "knopf"], hoehe: .35 },
+      plaetzchen: { teile: ["kruemel", "kruemel", "guss"], hoehe: .5 }
     };
     var motiv = motive[b.reaktion.motiv];
     if (!motiv) return;
@@ -271,7 +323,7 @@ function bossKarte(b, kontext) {
     }
     phase("auftritt"); status.textContent = b.stufe === 2 ? "Er ist zurück. Aufgepumpt!" : "Der Boss betritt die Arena!";
     var schild = el("div", { class: "boss-auftritt", "aria-hidden": "true" }, [
-      el("span", { class: "boss-auftritt-stufe", text: b.stufe === 2 ? "STUFE 2 · AUFGEPUMPT" : "BOSS-WOCHE " + b.woche }),
+      el("span", { class: "boss-auftritt-stufe", text: b.stufe === 2 ? "STUFE 2 · AUFGEPUMPT" : b.bis ? "FROHES FEST" : "BOSS-WOCHE " + b.woche }),
       el("strong", { text: b.name })
     ]);
     var staub = el("div", { class: "boss-staub boss-auftritt-staub boss-auftritt-effekt-" + auftrittProfil.motiv, "aria-hidden": "true" });
@@ -301,6 +353,7 @@ function bossKarte(b, kontext) {
     setzeBossPose(b.besiegt ? "ko" : "bereit");
     platz.querySelectorAll(".stempel").forEach(function (e) { e.remove(); });
     platz.classList.toggle("tot", !!b.besiegt);
+    arena.classList.toggle("feuerwerk", !!b.bis && (b.besiegt || !!(b.aktiv && b.festtag && b.festtag.feuerwerk)));
     reihe.querySelectorAll(".boss-team-jubel").forEach(function (e) { e.classList.remove("boss-team-jubel"); });
     Array.prototype.forEach.call(reihe.children, function (z) {
       if (z._k) { stellePose(z, b.besiegt ? "jubel" : "bereit"); if (b.besiegt && animiert) z.classList.add("boss-team-jubel"); }
@@ -309,7 +362,9 @@ function bossKarte(b, kontext) {
     else if (!b.aktiv) platz.appendChild(el("div", { class: "stempel niederlage", text: "ÜBERLEBT" }));
     var texte = [];
     if (b.besiegt) texte.push(el("p", { class: "boss-belohnung", text: "Erledigt! +" + b.bonus + " Punkte für alle, die mitgeprügelt haben." }));
-    else if (b.aktiv) texte.push(el("p", { text: "Noch " + zahl(Math.max(0, b.lebenspunkte - b.schaden), 0) + " Lebenspunkte. Hau rein, jeder Lastpunkt bis Sonntag ist Schaden. Fällt er, gibt's +" + b.bonus + " Punkte." }));
+    else if (b.aktiv) texte.push(el("p", { text: "Noch " + zahl(Math.max(0, b.lebenspunkte - b.schaden), 0) + " Lebenspunkte. Hau rein, jeder Lastpunkt bis " + (b.bis ? "zum " + datum(b.bis) : "Sonntag") + " ist Schaden. Fällt er, gibt's +" + b.bonus + " Punkte." }));
+    if (b.aktiv && !b.besiegt && b.festtag) texte.push(el("p", { text: "🎁 Heute " + b.festtag.name + ": jede Einheit macht " + zahl(b.festtag.faktor) + "× Schaden." }));
+    if (b.genascht) texte.push(el("p", { text: "🍪 " + zahl(b.genascht, 0) + " Lebenspunkte hat er sich an Tagen ohne Training zurückgefuttert." }));
     if (b.aktiv && b.schwaeche) texte.push(el("p", { text: "💥 Schwäche: " + b.schwaeche + ". Jede Einheit davon macht doppelten Schaden." }));
     if (b.aktiv && b.resistenz) texte.push(el("p", { text: "🛡 Abgehärtet gegen " + b.resistenz + ". Das macht nur halben Schaden." }));
     if (!b.besiegt && !b.aktiv) texte.push(el("p", { text: "Er hat überlebt und lacht euch aus. Kein Bonus." }));
@@ -346,6 +401,7 @@ function bossKarte(b, kontext) {
       if (ok) setzeBossPose('ko'); return ok;
     }
     phase("finale"); status.textContent = "K.O.!";
+    arena.classList.toggle("feuerwerk", !!b.bis);
     var eigen = !!(b.reaktion && b.reaktion.ko);
     if (eigen) { setzeBossPose("ko"); schnipsel(true, lauf); }
     var ko = el("div", { class: "boss-ko", text: "K.O.!", "aria-hidden": "true" });
@@ -371,7 +427,10 @@ function bossKarte(b, kontext) {
     reihe.querySelectorAll(".boss-team-jubel").forEach(function (e) { e.classList.remove("boss-team-jubel"); });
     Array.prototype.forEach.call(reihe.children, function (z) { if (z._k) stellePose(z, "bereit"); });
     info.replaceChildren(); arena.classList.add("boss-laeuft");
+    // Hat er sich etwas zurückgenascht, trägt jeder Treffer anteilig weniger, damit der Balken beim echten Stand endet
+    var brutto = b.kaempfer.reduce(function (n, k) { return n + k.schaden; }, 0), anteil = b.genascht && brutto ? b.schaden / brutto : 1;
     var summe = 0, fertig = false;
+    arena.classList.remove("feuerwerk");
     try {
       if ((!bossAuftrittGezeigt[auftrittSchluessel] || erzwingen) && !await auftritt(lauf)) return;
       var folge = b.kaempfer.map(function (k, i) { return i; }).reverse();
@@ -399,8 +458,8 @@ function bossKarte(b, kontext) {
         if (!await bewegen(angreifer, [{ transform: "translate(-8px,0) rotate(0deg)" }, { transform: "translate(-22px,4px) rotate(-9deg) scale(.98,1.03)" }], { duration: schwein ? 255 : 220, easing: "ease-in" }, lauf)) return;
         stellePose(angreifer, "schlag"); phase("schlag");
         if (!await bewegen(angreifer, [{ transform: "translate(-22px,4px) rotate(-9deg)" }, { transform: "translate(28px,-24px) rotate(5deg) scale(1.08)" }], { duration: schwein ? 90 : 115, easing: "ease-in" }, lauf)) return;
-        summe += k.schaden;
-        var toedlich = b.besiegt && summe >= b.lebenspunkte;
+        summe += k.schaden * anteil;
+        var toedlich = b.besiegt && summe >= b.lebenspunkte - 1e-6;
         var trefferArt = toedlich ? 'trefferFinal' : bossSchweinTreffer(k.schaden, b.lebenspunkte);
         if (sequenzVerfuegbar(trefferArt)) sequenzBild(trefferArt, 0, true); else setzeBossPose('treffer');
         setzeLp(summe, false); phase("trefferpause"); arena.classList.add("boss-hitstop");

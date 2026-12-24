@@ -1,4 +1,5 @@
-import type { BossStufe } from "../scoring/boss.js";
+import { type BossStufe, PLAETZCHEN } from "../scoring/boss.js";
+import { plaetzchenZeichnung } from "./plaetzchen.js";
 import { ARCADE_BEWEGUNG, hatArcadeBild, arcadeZeichnung } from "./arcade.js";
 
 /**
@@ -8,7 +9,7 @@ import { ARCADE_BEWEGUNG, hatArcadeBild, arcadeZeichnung } from "./arcade.js";
  * einen Gegenstand in der Hand, ein Gewicht zum Thema und eigene Effekte um sich herum. Koordinaten 0..240 (Stufe 2 ragt etwas hinaus), siehe `bossSvg`.
  */
 
-const LINIE = "#231815";
+export const LINIE = "#231815";
 
 /** Mischt eine Hex-Farbe mit Schwarz (t < 0) oder Weiß (t > 0). */
 function mische(hex: string, t: number): string {
@@ -19,7 +20,7 @@ function mische(hex: string, t: number): string {
 }
 
 /** Zeichenkontext: vergibt eindeutige ids für Masken, damit mehrere Bosse auf einer Seite gehen. */
-class Stift {
+export class Stift {
   private n = 0;
   /** Farbiges Gegenlicht unten rechts (Stufe 2 im Schein der Aura) */
   rand: string | null = null;
@@ -74,6 +75,12 @@ class Stift {
     );
   }
 
+  /** Inhalt mit ausgeschnittenen Stellen; `loecher` sind schwarze Formen. */
+  maske(inhalt: string, loecher: string): string {
+    const id = `${this.praefix}b${++this.n}`;
+    return `<mask id="${id}" maskUnits="userSpaceOnUse" x="-200" y="-200" width="700" height="700"><rect x="-200" y="-200" width="700" height="700" fill="#fff"/>${loecher}</mask><g mask="url(#${id})">${inhalt}</g>`;
+  }
+
   /** Inhalt nur innerhalb der Fläche `d` zeichnen (Muster auf Armen). */
   clip(d: string, inhalt: string): string {
     const id = `${this.praefix}c${++this.n}`;
@@ -82,7 +89,7 @@ class Stift {
 }
 
 /** Linie ohne Fläche (Falten, Adern, Knöchel). */
-const strich = (d: string, breite = 2.4, farbe = LINIE) =>
+export const strich = (d: string, breite = 2.4, farbe = LINIE) =>
   `<path d="${d}" fill="none" stroke="${farbe}" stroke-width="${breite}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 /** Ausdehnung eines Pfads mit absoluten Koordinaten als [x0, y0, x1, y1]. */
@@ -204,7 +211,7 @@ const spiegelP = (pts: readonly Punkt[]): Punkt[] => pts.map(([x, y]) => [240 - 
  * Verschiebt einen Pfad mit absoluten Koordinaten nach (x, y), dreht ihn dabei um `w` Grad um seinen Ursprung
  * und skaliert ihn mit `g`. Anders als ein transform-Attribut bleibt so die Schattierung von `Stift.form` unten rechts.
  */
-function setze(d: string, x: number, y: number, w = 0, g = 1): string {
+export function setze(d: string, x: number, y: number, w = 0, g = 1): string {
   const [c, s] = [Math.cos((w * Math.PI) / 180) * g, Math.sin((w * Math.PI) / 180) * g];
   const z = (v: number) => String(Math.round(v * 10) / 10);
   return d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, a: string, b: string) => `${z(x + Number(a) * c - Number(b) * s)} ${z(y + Number(a) * s + Number(b) * c)}`);
@@ -221,7 +228,7 @@ const drehe = (d: string, cx: number, cy: number, w: number) => setze(setze(d, -
 const dreheP = (pts: readonly Punkt[], cx: number, cy: number, w: number) => setzeP(setzeP(pts, -cx, -cy), cx, cy, w);
 
 /** Ellipse als Pfad. */
-function ellipse(x: number, y: number, rx: number, ry: number): string {
+export function ellipse(x: number, y: number, rx: number, ry: number): string {
   const [kx, ky] = [rx * 0.55, ry * 0.55];
   return `M${x} ${y - ry} C${x + kx} ${y - ry} ${x + rx} ${y - ky} ${x + rx} ${y} C${x + rx} ${y + ky} ${x + kx} ${y + ry} ${x} ${y + ry} C${x - kx} ${y + ry} ${x - rx} ${y + ky} ${x - rx} ${y} C${x - rx} ${y - ky} ${x - kx} ${y - ry} ${x} ${y - ry} Z`;
 }
@@ -244,7 +251,7 @@ interface AugeArt {
 }
 
 /** Ein Auge mit Lid, Wimpernkante, Iris und Glanzlichtern; `seite` 1 ist das linke Auge im Bild. */
-function auge(st: Stift, x: number, y: number, seite: 1 | -1, a: AugeArt): string {
+export function auge(st: Stift, x: number, y: number, seite: 1 | -1, a: AugeArt): string {
   const { r } = a;
   const weiss = ellipse(x, y, r, r * 1.12);
   const [bx, by] = a.blick ?? [0, 0];
@@ -330,7 +337,7 @@ interface Muster {
 }
 
 /** Kreis als Pfad, damit er durch `Stift.form` gehen kann. */
-function kreis(x: number, y: number, r: number): string {
+export function kreis(x: number, y: number, r: number): string {
   const k = r * 0.55;
   return `M${x} ${y - r} C${x + k} ${y - r} ${x + r} ${y - k} ${x + r} ${y} C${x + r} ${y + k} ${x + k} ${y + r} ${x} ${y + r} C${x - k} ${y + r} ${x - r} ${y + k} ${x - r} ${y} C${x - r} ${y - k} ${x - k} ${y - r} ${x} ${y - r} Z`;
 }
@@ -1726,6 +1733,7 @@ let zaehler = 0;
 
 /** Die eigentliche Zeichnung ohne äußeres <svg>. */
 export function bossZeichnung(name: string, stufe: BossStufe): string {
+  if (name === PLAETZCHEN.name) return plaetzchenZeichnung("bereit");
   const f = figurVon(name);
   const id = `b${++zaehler}`;
   const neu = arcadeZeichnung(name, stufe, id);
@@ -1759,6 +1767,6 @@ export function bossZeichnung(name: string, stufe: BossStufe): string {
 
 /** Fertiges SVG in beliebiger Größe. */
 export function bossSvg(name: string, stufe: BossStufe, groesse = 240): string {
-  const animiert = hatArcadeBild(name);
+  const animiert = hatArcadeBild(name) || name === PLAETZCHEN.name;
   return `<svg xmlns="http://www.w3.org/2000/svg"${animiert ? ` class="boss-illustriert${stufe === 2 ? ' aufgepumpt' : ''}"` : ""} viewBox="-30 -20 300 280" width="${groesse}" height="${groesse}">${animiert ? `<style>${ARCADE_BEWEGUNG}</style>` : ""}${bossZeichnung(name, stufe)}</svg>`;
 }

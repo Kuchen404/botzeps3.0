@@ -410,4 +410,25 @@ export const MIGRATIONEN: readonly Migration[] = [
       }
     },
   },
+  {
+    version: 17,
+    name: "weihnachtsboss",
+    // Stufe 3 (Weihnachtsboss). SQLite kann CHECK nicht ändern, also Tabelle neu anlegen; nichts verweist auf boss.
+    sql: `
+      CREATE TABLE boss_neu (
+        season        INTEGER NOT NULL REFERENCES season(id) ON DELETE CASCADE,
+        stufe         INTEGER NOT NULL CHECK (stufe IN (1, 2, 3)),
+        name          TEXT    NOT NULL,
+        lebenspunkte  INTEGER NOT NULL CHECK (lebenspunkte > 0),
+        pin_nachricht INTEGER,
+        schwaeche     INTEGER REFERENCES sportart(id) ON DELETE SET NULL,
+        resistenz     INTEGER REFERENCES sportart(id) ON DELETE SET NULL,
+        PRIMARY KEY (season, stufe)
+      );
+      INSERT INTO boss_neu (season, stufe, name, lebenspunkte, pin_nachricht, schwaeche, resistenz)
+        SELECT season, stufe, name, lebenspunkte, pin_nachricht, schwaeche, resistenz FROM boss;
+      DROP TABLE boss;
+      ALTER TABLE boss_neu RENAME TO boss;
+    `,
+  },
 ];

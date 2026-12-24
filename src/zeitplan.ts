@@ -1,10 +1,10 @@
 import type { Db } from "./db/index.js";
 import { type SeasonZeile, bossPin, bosseDerSeason, kuendigeBossAn, ladeTeilnehmer, seasonNachId, setzeBossPin } from "./db/season-repo.js";
 import { alleTrainings, vergebeErfolge } from "./db/erfolg-repo.js";
-import { BOSS_ANKUENDIGUNG, BOSS_NAMEN, BOSS_STUFEN, type BossStufe, STUFEN, bossAnzeigename, bossKampf, bossLebenspunkte, bossWoche, lebensbalken, RESISTENZ_FAKTOR, SCHWAECHE_FAKTOR, SCHWAECHE_MIN_FAKTOR } from "./scoring/boss.js";
+import { BOSS_ANKUENDIGUNG, BOSS_NAMEN, BOSS_STUFEN, type BossStufe, PLAETZCHEN, STUFEN, bossAnzeigename, bossKampf, bossLebenspunkte, bossWoche, bossZeichen, lebensbalken, RESISTENZ_FAKTOR, SCHWAECHE_FAKTOR, SCHWAECHE_MIN_FAKTOR } from "./scoring/boss.js";
 import { type ErfolgArt, TAGESSERIE_AB, aktuelleTagesserie, bossSiegErfolge, finaleErfolge, laengsteTagesserie, laternenErfolge, trainingsErfolge, wochenErfolge } from "./scoring/erfolge.js";
 import { fuelle } from "./texte/sprueche.js";
-import { BOSS_NERVOES, bossBeben, bossTeaser, bossTexte } from "./boss/texte.js";
+import { BOSS_NERVOES, FESTTAG_ANSAGEN, PLAETZCHEN_GENASCHT, PLAETZCHEN_NERVOES, bossBeben, bossTeaser, bossTexte } from "./boss/texte.js";
 import { steckbriefSvg } from "./boss/plakat.js";
 import { alsPng } from "./diagramm/png.js";
 import { gruppeNachId, sportartenDerGruppe } from "./db/repo.js";
@@ -14,7 +14,7 @@ import { diagrammPng, gruppenDiagramm, punkteverlauf } from "./bericht/punktever
 import { type Extras, type Vorwoche, finale, wochenbericht } from "./bericht/texte.js";
 import { lokalesDatum, plusTage, tageZwischen, zeitpunktIn } from "./scoring/datum.js";
 import { FORTSCHRITT } from "./scoring/fortschritt.js";
-import { kalibrierFenster, roteLaterne, seasonEnde, wocheVon } from "./scoring/season.js";
+import { kalibrierFenster, plaetzchenZeitraum, roteLaterne, seasonEnde, wocheVon } from "./scoring/season.js";
 import { kuschelsportler, lauwarmBilanz } from "./scoring/lauwarm.js";
 import { laternen } from "./db/laterne-repo.js";
 import type { LaterneTraeger } from "./bericht/texte.js";
@@ -91,6 +91,9 @@ interface TerminZeile {
     | "boss2"
     | "boss1_spott"
     | "boss2_spott"
+    | "boss3"
+    | "boss3_spott"
+    | "boss3_morgen"
     | "minispiel"
     | "minispiel_lage"
     | "countdown"
@@ -102,6 +105,8 @@ interface TerminZeile {
   /** Bei einem Wiederholungsversuch: schon gesendete Nachrichten, Nummer des Sendens → message_id */
   gesendet: string | null;
 }
+
+const STUFE_VON = { boss1: 1, boss2: 2, boss3: 3, boss1_spott: 1, boss2_spott: 2, boss3_spott: 3 } as const satisfies Record<string, BossStufe>;
 
 /**
  * Wiederholungen nach einem Fehler (z. B. Telegram nicht erreichbar): Abstände nach dem
@@ -139,16 +144,30 @@ export function berichtsZeitpunkt(s: SeasonZeile, woche: number, zeitzone: strin
   return zeitpunktIn(plusTage(s.start, woche * 7 + 6), s.berichtszeit, zeitzone);
 }
 
-/** Ankündigung des Bosses einer Stufe am ersten Tag seiner Woche, oder null ohne Boss. */
+/** Ankündigung des Bosses einer Stufe an seinem ersten Tag, oder null ohne Boss. */
 export function bossZeitpunkt(s: SeasonZeile, stufe: BossStufe, zeitzone: string): Date | null {
+  if (stufe === PLAETZCHEN.stufe) {
+    return plaetzchenZeitraum(s) && zeitpunktIn(PLAETZCHEN.von, PLAETZCHEN.ankuendigung, zeitzone);
+  }
   const woche = bossWoche(stufe, s.wochen);
   return woche === null ? null : zeitpunktIn(plusTage(s.start, woche * 7), BOSS_ANKUENDIGUNG, zeitzone);
 }
 
-/** Spott des Bosses einer Stufe am Donnerstag seiner Woche, oder null ohne Boss. */
+/** Spott des Bosses einer Stufe am Donnerstag seiner Woche (Weihnachtsboss: zwischen den Jahren), oder null ohne Boss. */
 export function bossSpottZeitpunkt(s: SeasonZeile, stufe: BossStufe, zeitzone: string): Date | null {
+  if (stufe === PLAETZCHEN.stufe) {
+    const p = plaetzchenZeitraum(s);
+    return p && PLAETZCHEN.spott.datum <= p.bis ? zeitpunktIn(PLAETZCHEN.spott.datum, PLAETZCHEN.spott.uhrzeit, zeitzone) : null;
+  }
   const woche = bossWoche(stufe, s.wochen);
   return woche === null ? null : zeitpunktIn(plusTage(s.start, woche * 7 + BOSS_SPOTT.tag), BOSS_SPOTT.uhrzeit, zeitzone);
+}
+
+/** Morgenmeldungen des Weihnachtsbosses, ab dem Tag nach seinem Auftritt. */
+export function plaetzchenMorgen(s: SeasonZeile, zeitzone: string): Date[] {
+  const p = plaetzchenZeitraum(s);
+  if (!p) return [];
+  return Array.from({ length: tageZwischen(p.von, p.bis) }, (_, i) => zeitpunktIn(plusTage(p.von, i + 1), PLAETZCHEN.morgens, zeitzone));
 }
 
 export function plane(db: Db, jetzt: Date, zeitzone: string): void {
@@ -164,12 +183,15 @@ export function plane(db: Db, jetzt: Date, zeitzone: string): void {
         const art = w === s.wochen - 1 ? "finale" : "wochenbericht";
         neu.run(art, s.id, null, berichtsZeitpunkt(s, w, zeitzone).toISOString());
       }
-      for (const stufe of STUFEN) {
+      // Den Weihnachtsboss nicht mehr ankündigen, wenn seine Zeit schon um ist
+      const weihnachten = plaetzchenZeitraum(s);
+      for (const stufe of [...STUFEN, ...(weihnachten && heute <= weihnachten.bis ? [PLAETZCHEN.stufe] : [])]) {
         const zeitpunkt = bossZeitpunkt(s, stufe, zeitzone);
         if (zeitpunkt) neu.run(`boss${stufe}`, s.id, null, zeitpunkt.toISOString());
         const spott = bossSpottZeitpunkt(s, stufe, zeitzone);
         if (spott) neu.run(`boss${stufe}_spott`, s.id, null, spott.toISOString());
       }
+      if (weihnachten && heute <= weihnachten.bis) for (const z of plaetzchenMorgen(s, zeitzone)) neu.run("boss3_morgen", s.id, null, z.toISOString());
       for (const m of minispielTermine(s, zeitzone)) neu.run(m.art, s.id, null, m.zeitpunkt.toISOString());
       for (const z of countdownTermine(s, zeitzone)) neu.run("countdown", s.id, null, z.toISOString());
       if (heute < plusTage(s.start, -7) || heute > ende) continue;
@@ -215,12 +237,14 @@ export async function fuehreAus(
       const gesendet =
         t.art === "erinnerung"
           ? await erinnere(db, sende, t, jetzt)
-          : t.art === "boss1" || t.art === "boss2"
-            ? await kuendigeAn(db, sende, t, t.art === "boss1" ? 1 : 2, zeitzone, fotografiere, extras, wiederholung)
-            : t.art === "boss1_spott" || t.art === "boss2_spott"
-              ? await spotte(db, sende, t, t.art === "boss1_spott" ? 1 : 2, zeitzone)
-              : t.art === "minispiel"
-                ? await kuendigeMinispielAn(db, sende, t, jetzt, zeitzone, extras)
+          : t.art === "boss1" || t.art === "boss2" || t.art === "boss3"
+            ? await kuendigeAn(db, sende, t, STUFE_VON[t.art], zeitzone, fotografiere, extras, wiederholung)
+            : t.art === "boss1_spott" || t.art === "boss2_spott" || t.art === "boss3_spott"
+              ? await spotte(db, sende, t, STUFE_VON[t.art], zeitzone)
+              : t.art === "boss3_morgen"
+                ? await meldePlaetzchenMorgen(db, sende, t, jetzt, zeitzone)
+                : t.art === "minispiel"
+                  ? await kuendigeMinispielAn(db, sende, t, jetzt, zeitzone, extras)
                 : t.art === "minispiel_lage"
                   ? await meldeMinispielLage(db, sende, t, jetzt, zeitzone)
                   : t.art === "countdown"
@@ -322,6 +346,13 @@ async function berichte(db: Db, senden: Sender, t: TerminZeile, zeitzone: string
       lauwarm: kuschelsportlerDerWoche(db, s, woche),
     });
     text = bericht.text;
+    // Weihnachtsboss, der über den Sonntag hinaus lebt: nur ein Zwischenstand
+    for (const b of bosseDerSeason(db, s).filter((b) => b.zeitraum && b.zeitraum.von <= stichtag && b.woche > woche)) {
+      const kampf = bossKampf(b, staende);
+      text += `\n\n${bossZeichen(b.stufe)} ${bossAnzeigename(b.name, b.stufe)}: ${
+        kampf.besiegt ? "liegt schon in Krümeln." : `${lebensbalken(kampf)} noch ${restText(kampf)} Lebenspunkten, Zeit habt ihr bis ${datumLang(b.zeitraum!.bis)}.`
+      }`;
+    }
     if (woche === s.wochen - 2) text += `\n\n${PFLICHTMESSUNG}`;
     for (const z of bericht.sprueche) vorlagen.set(z.id, z.vorlage);
   }
@@ -402,11 +433,11 @@ async function kuendigeAn(
   const teilnehmer = (db.prepare("SELECT COUNT(*) AS n FROM teilnahme WHERE season = ?").get(s.id) as { n: number }).n;
   if (teilnehmer === 0) return false;
   const bosse = bosseDerSeason(db, s);
-  const frueher = stufe === 1 ? undefined : bosse.find((b) => b.stufe === 1);
+  const frueher = stufe !== 2 ? undefined : bosse.find((b) => b.stufe === 1);
   // Beim erneuten Versuch nach einem Fehler steht der Boss schon fest: denselben weiter ankündigen
   const schon = bosse.find((b) => b.stufe === stufe);
   if (schon && !wiederholung) return false;
-  const name = schon?.name ?? frueher?.name ?? BOSS_NAMEN[Math.floor(Math.random() * BOSS_NAMEN.length)]!;
+  const name = schon?.name ?? frueher?.name ?? (stufe === PLAETZCHEN.stufe ? PLAETZCHEN.name : undefined) ?? BOSS_NAMEN[Math.floor(Math.random() * BOSS_NAMEN.length)]!;
   const lebenspunkte = schon?.lebenspunkte ?? bossLebenspunkte(stufe, teilnehmer, s.wochenziel_last);
   // Zufällige Schwäche aus den harten Sportarten der Gruppe (mindestens Krafttraining, kein Spazieren oder Yoga),
   // beim zweiten Auftritt möglichst eine andere
@@ -437,7 +468,8 @@ async function kuendigeAn(
   await pause();
   await senden(chat, bossTexte(name).vorzeichen);
   await pause();
-  const text = bossAnkuendigung(stufe, name, lebenspunkte, frueher !== undefined, opfer, schwaeche?.name ?? null, resistenz?.name ?? null);
+  const bis = stufe === PLAETZCHEN.stufe ? datumLang(plaetzchenZeitraum(s)!.bis) : "Sonntag";
+  const text = bossAnkuendigung(stufe, name, lebenspunkte, frueher !== undefined, opfer, schwaeche?.name ?? null, resistenz?.name ?? null, bis);
   let nachricht: number | void = undefined;
   if (foto) {
     try {
@@ -466,10 +498,13 @@ export function bossAnkuendigung(
   opfer: string,
   schwaeche: string | null = null,
   resistenz: string | null = null,
+  bis = "Sonntag",
 ): string {
   const anzeige = bossAnzeigename(name, stufe);
-  const kopf =
-    stufe === 1
+  const weihnachten = stufe === PLAETZCHEN.stufe;
+  const kopf = weihnachten
+    ? `🎄🍪 WEIHNACHTSBOSS: ${name.toUpperCase()} IST DA!`
+    : stufe === 1
       ? `🐉 BOSS-WOCHE: ${name.toUpperCase()} IST DA!`
       : kamSchonMal
         ? `🐉💉 ${name.toUpperCase()} IST ZURÜCK, UND ER HAT GEPUMPT!`
@@ -479,14 +514,45 @@ export function bossAnkuendigung(
     "",
     `🗣 „${fuelle(bossTexte(name).drohung, { opfer })}“`,
     "",
-    `${anzeige} hat ${lebenspunkte.toLocaleString("de-DE")} Lebenspunkte. Jeder Lastpunkt, den ihr bis Sonntag trainiert, ist ein Schlag in die Fresse.`,
+    `${anzeige} hat ${lebenspunkte.toLocaleString("de-DE")} Lebenspunkte. Jeder Lastpunkt, den ihr ${weihnachten ? "von Heiligabend " : ""}bis ${bis} trainiert, ist ein Schlag in die Fresse.`,
+    ...(weihnachten ? ["Weil ihr zwischen den Tagen eh nur fresst, kriegt ihr extra viel Zeit. Aber Vorsicht: An jedem Tag, an dem keiner von euch trainiert, futtert er sich wieder was an. An den Feiertagen trefft ihr dafür härter."] : []),
     `Fällt er, kassiert jeder, der mitgeprügelt hat, +${BOSS_STUFEN[stufe].bonus} Punkte. Wer nichts tut, wird namentlich erwähnt.`,
-    ...(schwaeche ? [`💥 Seine Schwäche: ${schwaeche}! Jede Einheit ${schwaeche} macht diese Woche ${SCHWAECHE_FAKTOR}× Schaden.`] : []),
+    ...(schwaeche ? [`💥 Seine Schwäche: ${schwaeche}! Jede Einheit ${schwaeche} macht ${weihnachten ? "bis dahin" : "diese Woche"} ${SCHWAECHE_FAKTOR}× Schaden.`] : []),
     ...(resistenz ? [`🛡 Dagegen ist er abgehärtet: ${resistenz} kitzelt ihn nur, das macht bloß ${String(RESISTENZ_FAKTOR).replace(".", ",")}× Schaden.`] : []),
   ].join("\n");
 }
 
-/** Donnerstag der Boss-Woche: Spott, wenn noch nicht die Hälfte geschafft ist, sonst wird er nervös. */
+/** Festtagsbonus von heute und was sich der Weihnachtsboss gestern zurückgenascht hat; nur am Tag selbst, sonst Stille. */
+async function meldePlaetzchenMorgen(db: Db, senden: Sender, t: TerminZeile, jetzt: Date, zeitzone: string): Promise<boolean> {
+  const s = t.season === null ? undefined : seasonNachId(db, t.season);
+  const gruppe = s ? gruppeNachId(db, s.gruppe) : undefined;
+  const tag = lokalesDatum(new Date(t.faellig_am), zeitzone);
+  if (!s || !gruppe || lokalesDatum(jetzt, zeitzone) !== tag) return false;
+  const boss = bosseDerSeason(db, s).find((b) => b.stufe === PLAETZCHEN.stufe);
+  if (!boss?.zeitraum || tag > boss.zeitraum.bis) return false;
+  const kampf = bossKampf(boss, berechneStand(db, s, tag));
+  if (kampf.besiegt) return false;
+  const gestern = kampf.genascht.find((g) => g.datum === plusTage(tag, -1));
+  const zeilen = [
+    ...(gestern ? [fuelle(PLAETZCHEN_GENASCHT, { menge: gestern.menge.toLocaleString("de-DE") })] : []),
+    ...(FESTTAG_ANSAGEN[tag] ? [FESTTAG_ANSAGEN[tag]] : []),
+  ];
+  if (zeilen.length === 0) return false;
+  await senden(gruppe.telegram_chat_id, [...zeilen, `${bossZeichen(boss.stufe)} ${lebensbalken(kampf)} noch ${restText(kampf)} Lebenspunkten`].join("\n\n"));
+  return true;
+}
+
+/** „1.200 von 2.400“ */
+function restText(k: { lebenspunkte: number; schaden: number }): string {
+  return `${(k.lebenspunkte - k.schaden).toLocaleString("de-DE")} von ${k.lebenspunkte.toLocaleString("de-DE")}`;
+}
+
+/** „Sonntag, 3. Januar“ */
+function datumLang(datum: string): string {
+  return new Date(`${datum}T00:00:00Z`).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+}
+
+/** Donnerstag der Boss-Woche (Weihnachtsboss: zwischen den Jahren): Spott, wenn noch nicht die Hälfte geschafft ist, sonst wird er nervös. */
 async function spotte(db: Db, senden: Sender, t: TerminZeile, stufe: BossStufe, zeitzone: string): Promise<boolean> {
   const s = t.season === null ? undefined : seasonNachId(db, t.season);
   const gruppe = s ? gruppeNachId(db, s.gruppe) : undefined;
@@ -498,13 +564,13 @@ async function spotte(db: Db, senden: Sender, t: TerminZeile, stufe: BossStufe, 
   if (kampf.besiegt) return false;
   const anzeige = bossAnzeigename(boss.name, stufe);
   if (kampf.schaden * 2 >= kampf.lebenspunkte) {
-    await senden(gruppe.telegram_chat_id, fuelle(BOSS_NERVOES, { boss: anzeige }));
+    await senden(gruppe.telegram_chat_id, fuelle(stufe === PLAETZCHEN.stufe ? PLAETZCHEN_NERVOES : BOSS_NERVOES, { boss: anzeige }));
     return true;
   }
   const name = new Map(staende.map((st) => [st.id, st.name]));
   const namen = kampf.drueckeberger.map((id) => name.get(id)!);
   const spott = fuelle(bossTexte(boss.name).spott, { namen: namen.length ? namen.join(", ") : "ihr alle" });
-  await senden(gruppe.telegram_chat_id, `🗣 ${anzeige}: „${spott}“\n🐉 ${lebensbalken(kampf)} noch ${(kampf.lebenspunkte - kampf.schaden).toLocaleString("de-DE")} von ${kampf.lebenspunkte.toLocaleString("de-DE")} Lebenspunkten`);
+  await senden(gruppe.telegram_chat_id, `🗣 ${anzeige}: „${spott}“\n${bossZeichen(stufe)} ${lebensbalken(kampf)} noch ${restText(kampf)} Lebenspunkten`);
   return true;
 }
 
