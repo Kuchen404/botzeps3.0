@@ -1,4 +1,4 @@
-import { type IsoDatum, imZeitraum } from "./datum.js";
+import { type IsoDatum, imZeitraum, plusTage } from "./datum.js";
 import type { Wochenwertung } from "./fleiss.js";
 
 /**
@@ -32,7 +32,27 @@ export const PLAETZCHEN = {
   ankuendigung: "18:00",
   /** Spott zwischen den Jahren, nicht am selben Abend wie der Spott des regulären Bosses */
   spott: { datum: "2026-12-29", uhrzeit: "18:00" },
+  /** Morgenmeldung: Festtagsbonus und was er sich über Nacht zurückgenascht hat */
+  morgens: "10:00",
+  /** Anteil der Lebenspunkte, den er sich an einem Tag ohne jedes Training zurückholt */
+  naschAnteil: 0.05,
 } as const;
+
+export interface Festtag {
+  name: string;
+  /** Schaden aller Einheiten dieses Tages gegen den Weihnachtsboss, als Vielfaches */
+  faktor: number;
+  feuerwerk?: boolean;
+}
+
+const GAENSEBRATEN: Festtag = { name: "Gänsebraten-Bonus", faktor: 1.5 };
+/** Tage mit Extraschaden, nur gegen den Weihnachtsboss; die Fleißpunkte bleiben unberührt. */
+export const FESTTAGE: Readonly<Record<IsoDatum, Festtag>> = {
+  "2026-12-25": GAENSEBRATEN,
+  "2026-12-26": GAENSEBRATEN,
+  "2026-12-31": { name: "Böller-Bonus", faktor: 2, feuerwerk: true },
+  "2027-01-01": { name: "Kater-Bonus", faktor: 2, feuerwerk: true },
+};
 
 /** Uhrzeit der Ankündigung am ersten Tag der Boss-Woche. */
 export const BOSS_ANKUENDIGUNG = "09:00";
@@ -130,7 +150,10 @@ export function bossSchadenVon(
 
 export interface BossKampf extends BossEinstellung {
   bonus: number;
+  /** Schaden abzüglich dessen, was sich der Weihnachtsboss zurückgenascht hat */
   schaden: number;
+  /** Tage ohne jedes Training, an denen sich der Weihnachtsboss erholt hat */
+  genascht: { datum: IsoDatum; menge: number }[];
   besiegt: boolean;
   /** ids aller, die in der Boss-Woche Last hatten */
   beteiligte: string[];
@@ -138,16 +161,55 @@ export interface BossKampf extends BossEinstellung {
   drueckeberger: string[];
 }
 
+type BossStand = {
+  id: string;
+  wochen: readonly Wochenwertung[];
+  bossSchaden?: Readonly<Record<number, number>>;
+  bossTage?: Readonly<Record<number, readonly number[]>>;
+};
+
+/**
+ * Was sich ein Boss mit festem Zeitraum zurücknascht: An jedem vollen Tag ohne Training irgendwessen
+ * einen festen Anteil, höchstens bis er wieder satt ist. Der erste Tag (er kommt erst abends) und der
+ * laufende zählen nicht, und wer einmal liegt, bleibt liegen. Aus den Trainings berechnet, ein
+ * Nachtrag für gestern nimmt ihm die Mahlzeit also wieder weg.
+ */
+function naschtage(boss: BossEinstellung, staende: readonly BossStand[]): BossKampf["genascht"] {
+  if (!boss.zeitraum) return [];
+  const tage = staende.map((st) => st.bossTage?.[boss.stufe] ?? []);
+  const anzahl = Math.max(0, ...tage.map((t) => t.length));
+  const portion = Math.round(boss.lebenspunkte * PLAETZCHEN.naschAnteil);
+  const genascht: BossKampf["genascht"] = [];
+  let schaden = 0;
+  for (let i = 0; i < anzahl; i++) {
+    const amTag = tage.reduce((s, t) => s + (t[i] ?? 0), 0);
+    schaden += amTag;
+    if (schaden >= boss.lebenspunkte) break;
+    const menge = Math.min(portion, schaden);
+    if (amTag > 0 || i === 0 || i === anzahl - 1 || menge === 0) continue;
+    schaden -= menge;
+    genascht.push({ datum: plusTage(boss.zeitraum.von, i), menge });
+  }
+  return genascht;
+}
+
+/** Wie weit der Boss angeknabbert ist: 0 (ganz) bis 3 (unter einem Viertel). */
+export function knabberStufe(k: Pick<BossKampf, "lebenspunkte" | "schaden">): number {
+  return Math.max(0, Math.min(3, Math.floor((k.schaden / k.lebenspunkte) * 4)));
+}
+
 export function bossKampf(
   boss: BossEinstellung,
-  staende: readonly { id: string; wochen: readonly Wochenwertung[]; bossSchaden?: Readonly<Record<number, number>> }[],
+  staende: readonly BossStand[],
 ): BossKampf {
   const last = (st: (typeof staende)[number]) => bossSchadenVon(boss, st);
-  const schaden = staende.reduce((s, st) => s + last(st), 0);
+  const genascht = naschtage(boss, staende);
+  const schaden = staende.reduce((s, st) => s + last(st), 0) - genascht.reduce((s, g) => s + g.menge, 0);
   return {
     ...boss,
     bonus: BOSS_STUFEN[boss.stufe].bonus,
     schaden,
+    genascht,
     besiegt: schaden >= boss.lebenspunkte,
     beteiligte: staende.filter((st) => last(st) > 0).map((st) => st.id),
     drueckeberger: staende.filter((st) => last(st) === 0).map((st) => st.id),

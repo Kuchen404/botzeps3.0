@@ -75,6 +75,12 @@ export class Stift {
     );
   }
 
+  /** Inhalt mit ausgeschnittenen Stellen; `loecher` sind schwarze Formen. */
+  maske(inhalt: string, loecher: string): string {
+    const id = `${this.praefix}b${++this.n}`;
+    return `<mask id="${id}" maskUnits="userSpaceOnUse" x="-200" y="-200" width="700" height="700"><rect x="-200" y="-200" width="700" height="700" fill="#fff"/>${loecher}</mask><g mask="url(#${id})">${inhalt}</g>`;
+  }
+
   /** Inhalt nur innerhalb der Fläche `d` zeichnen (Muster auf Armen). */
   clip(d: string, inhalt: string): string {
     const id = `${this.praefix}c${++this.n}`;

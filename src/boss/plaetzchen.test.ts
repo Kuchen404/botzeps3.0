@@ -4,7 +4,7 @@ import { uhr } from "../bot/kontext.js";
 import { GRUPPE, KEVIN, PETER, befehl, knopf, testBot } from "../bot/testhilfe.js";
 import { bosseDerSeason, seasonNachId } from "../db/season-repo.js";
 import { bearbeiteApi } from "../miniapp/api.js";
-import { BOSS_NAMEN, PLAETZCHEN, bossLebenspunkte } from "../scoring/boss.js";
+import { BOSS_NAMEN, FESTTAGE, PLAETZCHEN, bossKampf, bossLebenspunkte, knabberStufe } from "../scoring/boss.js";
 import { plaetzchenZeitraum } from "../scoring/season.js";
 import { fuehreAus, plane } from "../zeitplan.js";
 
@@ -115,10 +115,10 @@ describe("Weihnachtsboss", () => {
     expect((await t.lauf("2026-12-29T17:00:30Z")).join()).toContain("Raclette");
     const json = (await bearbeiteApi(t.db, { methode: "GET", pfad: "/api/ich", nutzer: KEVIN }, async () => {}, async () => 0)) as { json: { seasons: { boss: object; weihnachtsboss: object }[] } };
     expect(json.json.seasons[0]!.boss).toMatchObject({ stufe: 2, aktiv: true, schaden: 240, bis: null });
-    expect(json.json.seasons[0]!.weihnachtsboss).toMatchObject({ aktiv: true, schaden: 480, bis: "2027-01-03", reaktion: { motiv: "plaetzchen" } });
+    expect(json.json.seasons[0]!.weihnachtsboss).toMatchObject({ aktiv: true, schaden: 330, genascht: 150, festtag: null, bis: "2027-01-03", reaktion: { motiv: "plaetzchen" } });
 
     // Peter gibt ihm den Rest: Bonus für beide, danach steht er im Bericht vom 3. Januar
-    const sieg = await t.jogge("2027-01-02T12:00:00Z", 180, PETER);
+    const sieg = await t.jogge("2027-01-02T12:00:00Z", 240, PETER);
     expect(sieg).toContain("Krümel-Killer");
     const bericht = (await t.lauf("2027-01-03T19:00:30Z")).join("\n");
     expect(bericht).toContain("🍪 Das Killer-Plätzchen besiegt");
@@ -133,5 +133,55 @@ describe("Weihnachtsboss", () => {
     expect(bericht).toMatch(/🍪 .*Killer-Plätzchen/);
     expect(bericht).not.toContain("besiegt (");
     for (const st of berechneStand(t.db, t.season(), "2027-01-03")) expect(st.bossBonus).toBe(0);
+  });
+
+  it("macht an den Festtagen mehr Schaden, ohne die Fleißpunkte zu ändern, und sagt das morgens an", async () => {
+    const t = await aufbau();
+    await t.lauf("2026-12-24T17:00:30Z");
+    t.ohneSchwaeche();
+    expect((await t.lauf("2026-12-25T09:00:30Z")).join()).toContain("Gänsebraten-Bonus");
+    expect(await t.jogge("2026-12-25T12:00:00Z", 30)).toContain("Gänsebraten-Bonus: 1,5× Schaden");
+    const kevin = berechneStand(t.db, t.season(), "2026-12-25").find((s) => s.name === "Kevin")!;
+    expect(kevin.bossSchaden![3]).toBe(180);
+    expect(kevin.wochen[7]!.last).toBe(120);
+    for (const tag of Object.keys(FESTTAGE)) expect(tag >= PLAETZCHEN.von && tag <= PLAETZCHEN.bis).toBe(true);
+    // Verpasste Ansagen kommen nicht am nächsten Tag
+    expect((await t.lauf("2027-01-01T09:00:30Z")).join()).not.toContain("Böller");
+  });
+
+  it("nascht an Tagen ohne Training zurück, ein Nachtrag nimmt es ihm wieder weg", async () => {
+    const t = await aufbau();
+    await t.lauf("2026-12-24T17:00:30Z");
+    t.ohneSchwaeche();
+    await t.jogge("2026-12-25T12:00:00Z", 60); // 360 mit Gänsebraten
+    const portion = Math.round(t.boss()!.lebenspunkte * PLAETZCHEN.naschAnteil);
+    const kampf = (tag: string) => bossKampf(t.boss()!, berechneStand(t.db, t.season(), tag));
+    expect(kampf("2026-12-26")).toMatchObject({ schaden: 360, genascht: [] }); // der laufende Tag zählt noch nicht
+    expect(kampf("2026-12-27")).toMatchObject({ schaden: 360 - portion, genascht: [{ datum: "2026-12-26", menge: portion }] });
+
+    const morgens = (await t.lauf("2026-12-27T09:00:30Z")).join("\n");
+    expect(morgens).toContain(`${portion} Lebenspunkte zurückgefuttert`);
+    await t.bot.handleUpdate(befehl("/sport 10 Joggen gestern", GRUPPE, PETER));
+    expect(kampf("2026-12-27")).toMatchObject({ schaden: 420, genascht: [] });
+
+    // Nach dem Ende nascht er nicht weiter (27.12. bis 2.1. sind sieben Tage), und mehr als satt geht nicht
+    const spaet = kampf("2027-01-20");
+    expect(spaet.schaden).toBe(420 - 7 * portion);
+    const satt = bossKampf(t.boss()!, [{ id: "a", wochen: [], bossSchaden: { 3: 60 }, bossTage: { 3: [0, 60, 0, 0, 0, 0] } }]);
+    expect(satt).toMatchObject({ schaden: 0, genascht: [{ menge: 50 }, { menge: 10 }] });
+    expect(spaet.genascht.every((g) => g.datum < PLAETZCHEN.bis)).toBe(true);
+  });
+
+  it("bleibt liegen, wenn er einmal besiegt ist", async () => {
+    const t = await aufbau();
+    await t.lauf("2026-12-24T17:00:30Z");
+    t.ohneSchwaeche();
+    expect(await t.jogge("2026-12-25T12:00:00Z", 240)).toContain("🎁");
+    expect(bossKampf(t.boss()!, berechneStand(t.db, t.season(), "2027-01-03"))).toMatchObject({ besiegt: true, genascht: [] });
+    expect((await t.lauf("2026-12-31T09:00:30Z")).join()).not.toContain("Böller");
+  });
+
+  it("wird in Vierteln angeknabbert", () => {
+    expect([0, 24, 25, 50, 75, 100, 500].map((schaden) => knabberStufe({ lebenspunkte: 100, schaden }))).toEqual([0, 0, 1, 2, 3, 3, 3]);
   });
 });

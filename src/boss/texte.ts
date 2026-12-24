@@ -103,3 +103,21 @@ export const BOSS_BLUTET = "🩸 {boss} blutet! Nur noch die Hälfte übrig. Dra
 export const BOSS_NERVOES = "😰 {boss} wird nervös. Donnerstag und schon über die Hälfte weg. Noch ein paar Einheiten und er liegt.";
 /** Dasselbe für den Weihnachtsboss, dessen Zwischenruf nicht am Donnerstag kommt. */
 export const PLAETZCHEN_NERVOES = "😰 {boss} bröselt. Zwischen den Tagen schon über die Hälfte weg, trotz Raclette. Gebt ihm den Rest!";
+/** Wenn wieder ein Viertel ab ist (Index = `knabberStufe`). */
+export const PLAETZCHEN_ANGEKNABBERT = [
+  "",
+  "🦷 Happs! Dem Killer-Plätzchen fehlt ein Stück vom Kopf. Viel war da eh nicht drin.",
+  "🦷 Knack! Der linke Arm ist ab. Es ist nur noch die Hälfte wert, dranbleiben!",
+  "🦷 Krach! Ein Bein weniger. Das Killer-Plätzchen hüpft und flucht, gebt ihm den letzten Bissen!",
+] as const;
+
+/** Morgenmeldung, wenn gestern keiner trainiert hat. */
+export const PLAETZCHEN_GENASCHT = "🍪 Gestern hat ihn keiner angefasst, ihr faulen Säcke. Das Killer-Plätzchen hat sich {menge} Lebenspunkte zurückgefuttert und rülpst euch ins Gesicht.";
+
+/** Morgenansage zu den Festtagen. */
+export const FESTTAG_ANSAGEN: Readonly<Record<string, string>> = {
+  "2026-12-25": "🍗 Gänsebraten-Bonus! Ihr seid vollgefressen bis unters Kinn, also raus mit euch: Jede Einheit macht heute 1,5× Schaden gegen das Killer-Plätzchen.",
+  "2026-12-26": "🍗 Zweiter Feiertag, zweite Portion: Der Gänsebraten-Bonus gilt nochmal, 1,5× Schaden gegen das Killer-Plätzchen. Verwandtschaft nervt? Geht laufen.",
+  "2026-12-31": "🎆 Böller-Bonus! Jede Einheit knallt heute doppelt gegen das Killer-Plätzchen. Erst schwitzen, dann saufen.",
+  "2027-01-01": "🥴 Kater-Bonus! Wer heute die Augen aufkriegt und trainiert, macht doppelten Schaden gegen das Killer-Plätzchen. Frohes Neues, ihr Schnapsleichen.",
+};

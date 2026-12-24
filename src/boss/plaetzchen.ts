@@ -9,6 +9,7 @@ export type PlaetzchenPose = "bereit" | "treffer" | "ko";
 
 const TEIG = "#c47a35";
 const RAND = "#a45f24";
+const KRUME = "#e6ac66";
 const GUSS = "#fffaf0";
 const ROT = "#d8262e";
 const GRUEN = "#2f9e4f";
@@ -61,7 +62,28 @@ function maul(st: Stift, d: string, zaehne: string): string {
   return st.form(d, "#4a0f12", { linie: 2.8, licht: 0, innen: `<path d="${zaehne}" fill="${GUSS}" stroke="${LINIE}" stroke-width="1.4" stroke-linejoin="round"/>` });
 }
 
-function rumpf(st: Stift): string {
+type Biss = readonly (readonly [number, number, number])[];
+
+/**
+ * Beißt Kreise aus einer Zeichnung heraus: innen helle Krume mit dunkler Kante, dahinter nichts mehr.
+ * `form` ist der Umriss, auf dem die Bisskante liegen darf.
+ */
+function beisse(st: Stift, inhalt: string, form: string, bisse: Biss): string {
+  if (!bisse.length) return inhalt;
+  const kreise = (mehr: number, farbe: string) => bisse.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r + mehr}" fill="${farbe}"/>`).join("");
+  return st.maske(inhalt + st.clip(form, kreise(7, KRUME) + kreise(2.6, LINIE)), kreise(0, "#000"));
+}
+
+/** Was je Knabberstufe fehlt: erst ein Stück Kopf, dann der linke Arm, dann das rechte Bein. */
+const BISS_KOPF: Biss = [[172, 88, 13], [165, 107, 12], [180, 72, 9]];
+const BISS_ARM: Biss = [[66, 140, 13], [71, 157, 11], [50, 128, 14], [48, 152, 20], [26, 156, 24], [30, 136, 18]];
+const BISS_BEIN: Biss = [[152, 184, 11], [167, 176, 11], [142, 201, 13], [180, 188, 18], [166, 208, 22], [148, 218, 14]];
+
+function rumpf(st: Stift, stufe = 0): string {
+  return beisse(st, ganzerRumpf(st), RUMPF, [...(stufe >= 2 ? BISS_ARM : []), ...(stufe >= 3 ? BISS_BEIN : [])]);
+}
+
+function ganzerRumpf(st: Stift): string {
   return (
     st.form(RUMPF, TEIG, { schraffur: 0.16, innen: poren([[60, 146, 2], [98, 128, 2.2], [146, 134, 1.8], [84, 190, 2.4], [160, 196, 2.2], [150, 168, 2], [36, 154, 1.8], [188, 116, 2]]) }) +
     // Zackenguss an Händen und Füßen
@@ -75,13 +97,13 @@ function rumpf(st: Stift): string {
 const knoepfe = (st: Stift) =>
   st.form(kreis(120, 136, 7.5), ROT, { linie: 2.2 }) + st.form(kreis(120, 158, 7.5), GRUEN, { linie: 2.2 });
 
-function bereit(st: Stift): string {
+function bereit(st: Stift, stufe: number): string {
   return (
     `<ellipse cx="120" cy="217" rx="76" ry="9" fill="#000" opacity=".28"/>` +
     zuckerstange(st, 204, 100, 12) +
-    rumpf(st) +
+    rumpf(st, stufe) +
     knoepfe(st) +
-    st.form(KOPF, TEIG, { schraffur: 0.14, innen: poren([[84, 92, 2.2], [156, 94, 2], [92, 106, 1.8], [146, 108, 2]]) }) +
+    beisse(st, st.form(KOPF, TEIG, { schraffur: 0.14, innen: poren([[84, 92, 2.2], [156, 94, 2], [92, 106, 1.8], [146, 108, 2]]) }), KOPF, stufe >= 1 ? BISS_KOPF : []) +
     guss("M80 92 C78 88 78 84 78 80") +
     auge(st, 101, 72, 1, { r: 12, iris: ROT, lidfarbe: RAND, lid: 0.3, neigung: 20, blick: [0.12, 0.12] }) +
     auge(st, 139, 72, -1, { r: 12, iris: ROT, lidfarbe: RAND, lid: 0.3, neigung: 20, blick: [-0.12, 0.12] }) +
@@ -93,15 +115,15 @@ function bereit(st: Stift): string {
   );
 }
 
-function treffer(st: Stift): string {
+function treffer(st: Stift, stufe: number): string {
   return (
     `<ellipse cx="120" cy="217" rx="76" ry="9" fill="#000" opacity=".28"/>` +
     `<g transform="rotate(-7 120 214)">` +
     zuckerstange(st, 208, 98, 38) +
-    rumpf(st) +
+    rumpf(st, stufe) +
     knoepfe(st) +
     riss("M150 122 L140 134 L148 144 L136 156 L143 168") +
-    st.form(KOPF, TEIG, { schraffur: 0.14, innen: poren([[84, 92, 2.2], [156, 94, 2]]) }) +
+    beisse(st, st.form(KOPF, TEIG, { schraffur: 0.14, innen: poren([[84, 92, 2.2], [156, 94, 2]]) }), KOPF, stufe >= 1 ? BISS_KOPF : []) +
     guss("M91 63 L108 72 L91 81", 5) +
     guss("M149 63 L132 72 L149 81", 5) +
     riss("M160 62 L149 56 L152 47 L142 42") +
@@ -140,18 +162,18 @@ function ko(st: Stift): string {
   );
 }
 
-const POSEN: Record<PlaetzchenPose, (st: Stift) => string> = { bereit, treffer, ko };
+const POSEN: Record<PlaetzchenPose, (st: Stift, stufe: number) => string> = { bereit, treffer, ko };
 let zaehler = 0;
 
 /** Zeichnung ohne äußeres <svg>, Koordinaten wie bei den anderen Bossen (0..240). */
-export function plaetzchenZeichnung(pose: PlaetzchenPose): string {
+export function plaetzchenZeichnung(pose: PlaetzchenPose, stufe = 0): string {
   const st = new Stift(`pl${++zaehler}`);
-  return `<g class="bz-figure">${st.defs()}${POSEN[pose](st)}</g>`;
+  return `<g class="bz-figure">${st.defs()}${POSEN[pose](st, stufe)}</g>`;
 }
 
-/** Eigene Treffer- und K.O.-Pose für die Mini App, ohne Bilddatei. */
+/** Eigene Posen, je Knabberstufe (siehe `knabberStufe`), für die Mini App, ohne Bilddatei. */
 export function plaetzchenReaktion() {
-  const svg = (pose: PlaetzchenPose) =>
-    `<svg xmlns="http://www.w3.org/2000/svg" class="boss-illustriert boss-reaktionspose" viewBox="-30 -20 300 280" width="240" height="240">${plaetzchenZeichnung(pose)}</svg>`;
-  return { motiv: "plaetzchen", treffer: svg("treffer"), ko: svg("ko") };
+  const svg = (pose: PlaetzchenPose, stufe = 0) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" class="boss-illustriert boss-reaktionspose" viewBox="-30 -20 300 280" width="240" height="240">${plaetzchenZeichnung(pose, stufe)}</svg>`;
+  return { motiv: "plaetzchen", treffer: svg("treffer"), ko: svg("ko"), stufen: [0, 1, 2, 3].map((n) => ({ bereit: svg("bereit", n), treffer: svg("treffer", n) })) };
 }

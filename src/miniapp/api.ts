@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { mitMuetze } from "../figuren/weihnachtsmuetze.js";
 import { plaetzchenReaktion } from "../boss/plaetzchen.js";
 import { bossReaktionen } from "../boss/reaktionen.js";
 import { bossSvg } from "../boss/figur.js";
@@ -19,7 +20,7 @@ import { plusTage } from "../scoring/datum.js";
 import { pruefeSchritte } from "../scoring/fleiss.js";
 import { type TeilnehmerStand, seasonEnde, wocheVon } from "../scoring/season.js";
 import { type Boss, bosseDerSeason } from "../db/season-repo.js";
-import { bossAnzeigename, bossEmoji, PLAETZCHEN, bossKampf, bossSchadenVon, trifftBoss } from "../scoring/boss.js";
+import { bossAnzeigename, bossEmoji, FESTTAGE, PLAETZCHEN, bossKampf, bossSchadenVon, trifftBoss } from "../scoring/boss.js";
 import { alleTrainings, erfolgeDesNutzers, lebenslangeLast, ruhmeshalle } from "../db/erfolg-repo.js";
 import { ERFOLG_ARTEN, aktuelleTagesserie, istGeheim, istSchande, laengsteTagesserie, sichtbar } from "../scoring/erfolge.js";
 import { RAENGE, naechsterRang, rangFuer } from "../scoring/raenge.js";
@@ -93,13 +94,17 @@ function bossJson(
   const drueckeberger = staende.filter((st) => last(st) === 0);
   // Gezeichnete Posen nur für die Figuren, die im Kampf vorkommen
   const zeichnungen: Record<number, Partial<Record<Pose, string>>> = {};
+  const zeichne = (nr: number, liste: readonly Pose[]) => {
+    const p = posen(nr, liste);
+    return boss.stufe === PLAETZCHEN.stufe ? mitMuetze(nr, p) : p;
+  };
   for (const st of kaempfer) {
     const nr = figur(st);
-    if (nr !== null) zeichnungen[nr] ??= posen(nr, KAMPF_POSEN);
+    if (nr !== null) zeichnungen[nr] ??= zeichne(nr, KAMPF_POSEN);
   }
   for (const st of drueckeberger) {
     const nr = figur(st);
-    if (nr !== null) zeichnungen[nr] = { ...zeichnungen[nr], ...posen(nr, ["ko"]) };
+    if (nr !== null) zeichnungen[nr] = { ...zeichnungen[nr], ...zeichne(nr, ["ko"]) };
   }
   const reaktion = boss.stufe === PLAETZCHEN.stufe ? plaetzchenReaktion() : bossReaktionen(boss.name, boss.stufe);
   return {
@@ -112,6 +117,7 @@ function bossJson(
     aktiv: laeuft && trifftBoss(boss, tag, woche),
     // Fester Zeitraum (Weihnachtsboss) statt einer Boss-Woche
     bis: boss.zeitraum?.bis ?? null,
+    ...(boss.zeitraum ? { festtag: FESTTAGE[tag] ?? null, genascht: k.genascht.reduce((s, g) => s + g.menge, 0) } : {}),
     lebenspunkte: k.lebenspunkte,
     schaden: k.schaden,
     besiegt: k.besiegt,

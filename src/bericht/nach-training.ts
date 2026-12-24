@@ -1,8 +1,8 @@
 import type { Db } from "../db/index.js";
 import { aktuelleSeason, bosseDerSeason, einstellungen, ladeTeilnehmer } from "../db/season-repo.js";
 import { alleTrainings, lebenslangeLast, vergebeErfolge, vergebeErfolgeAn } from "../db/erfolg-repo.js";
-import { RESISTENZ_FAKTOR, SCHWAECHE_FAKTOR, bossAnzeigename, bossKampf, bossSchadenVon, bossZeichen, lebensbalken, trifftBoss } from "../scoring/boss.js";
-import { BOSS_BLUTET } from "../boss/texte.js";
+import { FESTTAGE, RESISTENZ_FAKTOR, SCHWAECHE_FAKTOR, bossAnzeigename, bossKampf, bossSchadenVon, bossZeichen, knabberStufe, lebensbalken, trifftBoss } from "../scoring/boss.js";
+import { BOSS_BLUTET, PLAETZCHEN_ANGEKNABBERT } from "../boss/texte.js";
 import { bossSiegErfolge, freischaltZeilen, trainingsErfolge, wochenErfolge, type ErfolgArt } from "../scoring/erfolge.js";
 import { rangIndex, rangText, RAENGE } from "../scoring/raenge.js";
 import { type Teilnehmer, type TeilnehmerStand, seasonEnde, seasonStand, wocheVon } from "../scoring/season.js";
@@ -88,6 +88,8 @@ export function meldungenNachTraining(db: Db, trainingId: number, tag: string, z
         zeilen.push(`🛡 Abgeprallt! ${t.sportartName} kitzelt ${name} nur: ${String(RESISTENZ_FAKTOR).replace(".", ",")}× Schaden.`);
         erfolge.push("boss_abgeprallt");
       }
+      const festtag = boss.zeitraum && FESTTAGE[t.datum];
+      if (festtag) zeilen.push(`🎁 ${festtag.name}: ${String(festtag.faktor).replace(".", ",")}× Schaden.`);
       if (kNachher.besiegt) {
         zeilen.push(fuelle(waehleSpruch("boss_besiegt", undefined, zufall), { name: t.name, boss: name }));
         erfolge.push(...bossSiegErfolge(boss), "boss_gnadenstoss");
@@ -106,7 +108,10 @@ export function meldungenNachTraining(db: Db, trainingId: number, tag: string, z
       } else {
         const uebrig = kNachher.lebenspunkte - kNachher.schaden;
         zeilen.push(`${bossZeichen(boss.stufe)} ${name}: ${lebensbalken(kNachher)} noch ${z(uebrig)} von ${z(kNachher.lebenspunkte)} Lebenspunkten`);
-        if (kVorher.schaden * 2 < kNachher.lebenspunkte && kNachher.schaden * 2 >= kNachher.lebenspunkte) {
+        if (boss.zeitraum) {
+          const stufe = knabberStufe(kNachher);
+          if (stufe > knabberStufe(kVorher)) zeilen.push(PLAETZCHEN_ANGEKNABBERT[stufe]!);
+        } else if (kVorher.schaden * 2 < kNachher.lebenspunkte && kNachher.schaden * 2 >= kNachher.lebenspunkte) {
           zeilen.push(fuelle(BOSS_BLUTET, { boss: name }));
         }
       }

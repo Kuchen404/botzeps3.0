@@ -9,7 +9,7 @@ import { kalibrierFenster, seasonEnde, wocheVon } from "../scoring/season.js";
 import { PLAETZCHEN, STUFEN } from "../scoring/boss.js";
 import { minispielWochen } from "../minispiel/spiele.js";
 import { minispielZeitpunkt } from "../minispiel/ablauf.js";
-import { berichtsZeitpunkt, bossSpottZeitpunkt, bossZeitpunkt, zeitplanExtras, zeitplanLauf } from "../zeitplan.js";
+import { berichtsZeitpunkt, bossSpottZeitpunkt, bossZeitpunkt, plaetzchenMorgen, zeitplanExtras, zeitplanLauf } from "../zeitplan.js";
 import { log } from "../log.js";
 import { appKnopf } from "../bot/app-knopf.js";
 import { FAKE_PROFILE, type Profil, autopilotProfil, simuliereTag, tage } from "./simulation.js";
@@ -177,6 +177,7 @@ export function naechstesEreignis(s: SeasonZeile, jetzt: Date, zeitzone: string)
     ...Array.from({ length: s.wochen }, (_, w) => berichtsZeitpunkt(s, w, zeitzone)),
     ...[...STUFEN, PLAETZCHEN.stufe].map((stufe) => bossZeitpunkt(s, stufe, zeitzone)).filter((z) => z !== null),
     ...[...STUFEN, PLAETZCHEN.stufe].map((stufe) => bossSpottZeitpunkt(s, stufe, zeitzone)).filter((z) => z !== null),
+    ...plaetzchenMorgen(s, zeitzone),
     // Minispiel: Ankündigung und Halbzeit (Donnerstag); die anderen Lagemeldungen kommen beim Vorspulen über Tage
     ...minispielWochen(s.wochen).flatMap((w) => [minispielZeitpunkt(s, w, 0, zeitzone), minispielZeitpunkt(s, w, 3, zeitzone)]),
   ].filter((z) => z > jetzt);

@@ -1,6 +1,6 @@
 import { type IsoDatum, plusTage, tageZwischen, imZeitraum } from "./datum.js";
 import { type Faktor, type Training, type Wochenwertung, FLEISS, gesamtLast, werteWochen } from "./fleiss.js";
-import { type BossEinstellung, PLAETZCHEN, bossKampf, bossTrefferFaktor, trifftBoss } from "./boss.js";
+import { type BossEinstellung, FESTTAGE, PLAETZCHEN, bossKampf, bossTrefferFaktor, trifftBoss } from "./boss.js";
 import {
   type Fortschrittswertung,
   type Koerpermassen,
@@ -55,6 +55,8 @@ export interface TeilnehmerStand {
   bossBonus: number;
   /** Schaden je Boss, nach Stufe (Einheiten in der Schwäche doppelt, in der Resistenz halb) */
   bossSchaden?: Record<number, number>;
+  /** Für Bosse mit festem Zeitraum: Schaden je Tag, vom ersten bis zum Stichtag */
+  bossTage?: Record<number, number[]>;
   /** Gewichtete Gesamtpunkte. */
   gesamt: number;
   /** Gewichtete Fleißpunkte (Tiebreaker). */
@@ -136,21 +138,26 @@ export function teilnehmerStand(
   proWoche.forEach((liste, i) => (lasten[i] = gesamtLast(liste)));
   const wochen = werteWochen(lasten, s.wochenzielLast);
   const bossSchaden: Record<number, number> = {};
+  const bossTage: Record<number, number[]> = {};
   for (const boss of s.bosse ?? []) {
     const liste = proWoche.flatMap((trainings, woche) => trainings.filter((tr) => trifftBoss(boss, tr.datum, woche)));
-    bossSchaden[boss.stufe] = gesamtLast(
-      liste.map((tr) => {
-        const treffer = bossTrefferFaktor(boss, tr.sportartId);
-        return treffer === 1 ? tr : { ...tr, faktor: (tr.faktor * treffer) as Faktor };
-      }),
-    );
+    const treffer = liste.map((tr) => {
+      const faktor = bossTrefferFaktor(boss, tr.sportartId) * (boss.zeitraum ? (FESTTAGE[tr.datum]?.faktor ?? 1) : 1);
+      return faktor === 1 ? tr : { ...tr, faktor: (tr.faktor * faktor) as Faktor };
+    });
+    bossSchaden[boss.stufe] = gesamtLast(treffer);
+    if (boss.zeitraum) {
+      const { von, bis: letzter } = boss.zeitraum;
+      const anzahl = Math.max(0, tageZwischen(von, bis < letzter ? bis : letzter) + 1);
+      bossTage[boss.stufe] = Array.from({ length: anzahl }, (_, i) => gesamtLast(treffer.filter((tr) => tr.datum === plusTage(von, i))));
+    }
   }
   const fleiss = wochen.reduce((summe, w) => summe + w.punkte, 0);
 
   const fleissGewichtet = fleiss * gewichtsFaktor(s.gewichtFleiss);
   if (t.ohneWaage) {
     // Fortschritt kommt erst in seasonStand dazu, wenn die Werte der anderen feststehen
-    return { id: t.id, name: t.name, wochen, fleiss, start: null, aktuell: null, fortschritt: null, ohneWaage: true, bossBonus: 0, bossSchaden, gesamt: fleissGewichtet, fleissGewichtet };
+    return { id: t.id, name: t.name, wochen, fleiss, start: null, aktuell: null, fortschritt: null, ohneWaage: true, bossBonus: 0, bossSchaden, bossTage, gesamt: fleissGewichtet, fleissGewichtet };
   }
 
   const fenster = kalibrierFenster(s, t.beitritt);
@@ -166,7 +173,7 @@ export function teilnehmerStand(
 
   const gesamt = fleissGewichtet + (fw?.punkte ?? 0) * gewichtsFaktor(s.gewichtFortschritt);
 
-  return { id: t.id, name: t.name, wochen, fleiss, start, aktuell, fortschritt: fw, bossBonus: 0, bossSchaden, gesamt, fleissGewichtet };
+  return { id: t.id, name: t.name, wochen, fleiss, start, aktuell, fortschritt: fw, bossBonus: 0, bossSchaden, bossTage, gesamt, fleissGewichtet };
 }
 
 /**
