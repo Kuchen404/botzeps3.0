@@ -29,6 +29,8 @@ export const PLAETZCHEN = {
   name: "Das Killer-Plätzchen",
   von: "2026-12-24",
   bis: "2027-01-03",
+  /** Vorwarnung am Morgen vor dem Auftritt */
+  teaser: "09:00",
   ankuendigung: "18:00",
   /** Spott zwischen den Jahren, nicht am selben Abend wie der Spott des regulären Bosses */
   spott: { datum: "2026-12-29", uhrzeit: "18:00" },

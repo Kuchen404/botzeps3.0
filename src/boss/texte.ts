@@ -121,3 +121,6 @@ export const FESTTAG_ANSAGEN: Readonly<Record<string, string>> = {
   "2026-12-31": "🎆 Böller-Bonus! Jede Einheit knallt heute doppelt gegen das Killer-Plätzchen. Erst schwitzen, dann saufen.",
   "2027-01-01": "🥴 Kater-Bonus! Wer heute die Augen aufkriegt und trainiert, macht doppelten Schaden gegen das Killer-Plätzchen. Frohes Neues, ihr Schnapsleichen.",
 };
+
+/** Vorwarnung am Morgen des Heiligabends, ohne zu verraten, was kommt. */
+export const PLAETZCHEN_TEASER = "🎄 Heute Abend um 18 Uhr kommt Besuch. Es ist nicht der Weihnachtsmann, und Geschenke hat er auch keine dabei. Lasst beim Essen lieber noch was Platz, ihr werdet euch bewegen müssen.";

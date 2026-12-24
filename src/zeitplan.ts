@@ -4,7 +4,7 @@ import { alleTrainings, vergebeErfolge } from "./db/erfolg-repo.js";
 import { BOSS_ANKUENDIGUNG, BOSS_NAMEN, BOSS_STUFEN, type BossStufe, PLAETZCHEN, STUFEN, bossAnzeigename, bossKampf, bossLebenspunkte, bossWoche, bossZeichen, lebensbalken, RESISTENZ_FAKTOR, SCHWAECHE_FAKTOR, SCHWAECHE_MIN_FAKTOR } from "./scoring/boss.js";
 import { type ErfolgArt, TAGESSERIE_AB, aktuelleTagesserie, bossSiegErfolge, finaleErfolge, laengsteTagesserie, laternenErfolge, trainingsErfolge, wochenErfolge } from "./scoring/erfolge.js";
 import { fuelle } from "./texte/sprueche.js";
-import { BOSS_NERVOES, FESTTAG_ANSAGEN, PLAETZCHEN_GENASCHT, PLAETZCHEN_NERVOES, bossBeben, bossTeaser, bossTexte } from "./boss/texte.js";
+import { BOSS_NERVOES, FESTTAG_ANSAGEN, PLAETZCHEN_GENASCHT, PLAETZCHEN_NERVOES, PLAETZCHEN_TEASER, bossBeben, bossTeaser, bossTexte } from "./boss/texte.js";
 import { steckbriefSvg } from "./boss/plakat.js";
 import { alsPng } from "./diagramm/png.js";
 import { gruppeNachId, sportartenDerGruppe } from "./db/repo.js";
@@ -93,6 +93,7 @@ interface TerminZeile {
     | "boss2_spott"
     | "boss3"
     | "boss3_spott"
+    | "boss3_teaser"
     | "boss3_morgen"
     | "minispiel"
     | "minispiel_lage"
@@ -191,6 +192,7 @@ export function plane(db: Db, jetzt: Date, zeitzone: string): void {
         const spott = bossSpottZeitpunkt(s, stufe, zeitzone);
         if (spott) neu.run(`boss${stufe}_spott`, s.id, null, spott.toISOString());
       }
+      if (weihnachten && heute <= weihnachten.von) neu.run("boss3_teaser", s.id, null, zeitpunktIn(weihnachten.von, PLAETZCHEN.teaser, zeitzone).toISOString());
       if (weihnachten && heute <= weihnachten.bis) for (const z of plaetzchenMorgen(s, zeitzone)) neu.run("boss3_morgen", s.id, null, z.toISOString());
       for (const m of minispielTermine(s, zeitzone)) neu.run(m.art, s.id, null, m.zeitpunkt.toISOString());
       for (const z of countdownTermine(s, zeitzone)) neu.run("countdown", s.id, null, z.toISOString());
@@ -241,6 +243,8 @@ export async function fuehreAus(
             ? await kuendigeAn(db, sende, t, STUFE_VON[t.art], zeitzone, fotografiere, extras, wiederholung)
             : t.art === "boss1_spott" || t.art === "boss2_spott" || t.art === "boss3_spott"
               ? await spotte(db, sende, t, STUFE_VON[t.art], zeitzone)
+              : t.art === "boss3_teaser"
+                ? await teasePlaetzchen(db, sende, t, jetzt, zeitzone)
               : t.art === "boss3_morgen"
                 ? await meldePlaetzchenMorgen(db, sende, t, jetzt, zeitzone)
                 : t.art === "minispiel"
@@ -520,6 +524,16 @@ export function bossAnkuendigung(
     ...(schwaeche ? [`💥 Seine Schwäche: ${schwaeche}! Jede Einheit ${schwaeche} macht ${weihnachten ? "bis dahin" : "diese Woche"} ${SCHWAECHE_FAKTOR}× Schaden.`] : []),
     ...(resistenz ? [`🛡 Dagegen ist er abgehärtet: ${resistenz} kitzelt ihn nur, das macht bloß ${String(RESISTENZ_FAKTOR).replace(".", ",")}× Schaden.`] : []),
   ].join("\n");
+}
+
+/** Vorwarnung am Morgen; verfällt, sobald der Boss selbst dran ist. */
+async function teasePlaetzchen(db: Db, senden: Sender, t: TerminZeile, jetzt: Date, zeitzone: string): Promise<boolean> {
+  const s = t.season === null ? undefined : seasonNachId(db, t.season);
+  const gruppe = s ? gruppeNachId(db, s.gruppe) : undefined;
+  const auftritt = s && bossZeitpunkt(s, PLAETZCHEN.stufe, zeitzone);
+  if (!s || !gruppe || !auftritt || jetzt >= auftritt) return false;
+  await senden(gruppe.telegram_chat_id, PLAETZCHEN_TEASER);
+  return true;
 }
 
 /** Festtagsbonus von heute und was sich der Weihnachtsboss gestern zurückgenascht hat; nur am Tag selbst, sonst Stille. */
