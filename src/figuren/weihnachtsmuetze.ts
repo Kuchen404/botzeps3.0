@@ -21,6 +21,11 @@ const MUETZE =
   `<path d="M-21 2 C-23 -4 -17 -6 -14 -4 C-10 -7 -5 -7 -2 -5 C2 -8 7 -7 10 -5 C14 -7 21 -5 21 1 C21 6 15 6 12 4 C8 7 3 7 0 5 C-4 8 -9 7 -12 5 C-16 7 -20 6 -21 2 Z" fill="#fffaf0" stroke="#1d1326" stroke-width="2.4" stroke-linejoin="round"/>` +
   `<circle cx="27" cy="-1" r="5" fill="#fffaf0" stroke="#1d1326" stroke-width="2.4"/>`;
 
+/** Je Pose Stirnmitte x, y und Kopfbreite, für die WebGL-Bühne. */
+export function muetzenSitz(nr: number): Partial<Record<Pose, readonly [x: number, y: number, breite: number]>> {
+  return Object.fromEntries(Object.entries(SITZ).map(([pose, liste]) => [pose, [...liste[nr]!, BREITE[nr]!]]));
+}
+
 /** Setzt den gezeichneten Posen einer Figur die Mütze auf. */
 export function mitMuetze(nr: number, posen: Partial<Record<Pose, string>>): Partial<Record<Pose, string>> {
   return Object.fromEntries(

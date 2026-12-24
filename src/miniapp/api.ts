@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { keksBuehne } from "../boss/keks-medien.js";
 import { mitMuetze } from "../figuren/weihnachtsmuetze.js";
 import { plaetzchenReaktion } from "../boss/plaetzchen.js";
 import { bossReaktionen } from "../boss/reaktionen.js";
@@ -109,6 +110,7 @@ function bossJson(
   const reaktion = boss.stufe === PLAETZCHEN.stufe ? plaetzchenReaktion() : bossReaktionen(boss.name, boss.stufe);
   return {
     ...(reaktion ? { reaktion } : {}),
+    ...(boss.stufe === PLAETZCHEN.stufe ? { keks: keksBuehne(Object.keys(zeichnungen).map(Number)) } : {}),
     name: bossAnzeigename(boss.name, boss.stufe),
     emoji: bossEmoji(boss.name),
     bild: bossSvg(boss.name, boss.stufe),

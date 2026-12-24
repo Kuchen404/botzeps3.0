@@ -185,7 +185,8 @@ function bossKarte(b, kontext) {
   var arena = el("div", { class: "arena boss-arcade" + (b.stufe === 2 ? " stufe2" : b.bis ? " weihnachten" : "") + (illustriert ? " illustriert" : ""), "data-kampfphase": "bereit" }, [
     el("div", { class: "lp" }, [spur, rest, lpText]), kamera, status, reihe
   ]);
-  if (b.bis) bossFestDeko().reverse().forEach(function (d) { arena.insertBefore(d, arena.firstChild); });
+  var festlich = !!b.bis;
+  if (festlich) bossFestDeko().reverse().forEach(function (d) { arena.insertBefore(d, arena.firstChild); });
   var info = el("div", { class: "bossinfo" });
   var nochmal = el("button", { class: "knopf leise", text: "↻ Nochmal kämpfen", onclick: function () { spiele(true); } });
   var skip = el("button", { class: "knopf leise", text: "Überspringen", onclick: function () { abbrechen(); starteRuhe(); } });
@@ -196,10 +197,49 @@ function bossKarte(b, kontext) {
   var schluessel = JSON.stringify([kontext || "", b.name, b.woche, b.stufe, b.schaden, b.besiegt, b.kaempfer.map(function (k) { return [k.name, k.schaden]; })]);
   function bewegung() { return BEWEGUNG && !(bossBewegungsWahl && bossBewegungsWahl.matches); }
   function gueltig(lauf) { return lauf === durchlauf && arena.isConnected && !document.hidden && bewegung(); }
+  // Weihnachtsboss: WebGL-Bühne (kekskampf.js). Bis sie geladen ist und falls sie ausfällt, bleibt die gezeichnete Figur.
+  var keks = null, keksLaden = null, ohneKeks = false;
+  function keksOrte() {
+    var a = arena.getBoundingClientRect(), p = platz.getBoundingClientRect(), team = [], schlaefer = [];
+    Array.prototype.forEach.call(reihe.children, function (z) {
+      var f = z.querySelector(".figur, .avatar"); if (!f) return;
+      var r = f.getBoundingClientRect(); (z._k ? team : schlaefer).push({ x: r.left - a.left + r.width / 2, y: r.bottom - a.top - 2 });
+    });
+    return { b: Math.max(200, a.width), h: Math.max(300, a.height), bodenY: p.bottom - a.top - 62, mitte: a.width / 2, team: team, schlaefer: schlaefer };
+  }
+  function keksWeg() { if (keks) keks.zerstoere(); keks = null; }
+  function keksVorbereiten() {
+    if (!b.keks || !keksBuehne.moeglich() || !bewegung()) return Promise.resolve(false);
+    if (!keksLaden) keksLaden = keksBuehne.baue(arena, Object.assign({}, b, { beiVerlust: function () { durchlauf++; reinigen(); keksWeg(); endstand(false); } }), keksOrte).then(function (k) {
+      // Zu spät geladen: Der gezeichnete Kampf läuft schon, die Bühne kommt beim nächsten Mal.
+      if (!arena.isConnected || ohneKeks) { k.zerstoere(); keksLaden = null; return false; }
+      keks = k; keks.zeige(b.schaden, b.besiegt, festFeuerwerk()); keks.starte(); return true;
+    }, function (fehler) { console.warn("Kekskampf-Bühne nicht verfügbar", fehler); arena.classList.remove("keks"); arena.querySelectorAll(".keks-leinwand").forEach(function (e) { e.remove(); }); return false; });
+    return keksLaden.then(function () { return !!keks; });
+  }
+  function festFeuerwerk() { return festlich && (b.besiegt || !!(b.aktiv && b.festtag && b.festtag.feuerwerk)); }
+  async function keksKampf(lauf, anteil) {
+    keks.beginne(); phase("auftritt"); status.textContent = "Der Boss betritt die Arena!";
+    var schild = el("div", { class: "boss-auftritt", "aria-hidden": "true" }, [el("span", { class: "boss-auftritt-stufe", text: "FROHES FEST" }), el("strong", { text: b.name })]); platz.appendChild(schild);
+    bewegen(schild, [{ opacity: 0, transform: "translateX(-25px) skewX(-5deg)" }, { opacity: 1, transform: "translateX(0) skewX(0deg)" }], { duration: 260, easing: "ease-out" }, lauf);
+    var da = await keks.auftritt(); schild.remove(); if (!da || !gueltig(lauf)) return false;
+    bossAuftrittGezeigt[auftrittSchluessel] = true;
+    var summe = 0, anzahl = b.kaempfer.length;
+    for (var i = anzahl - 1; i >= 0; i--) {
+      var k = b.kaempfer[i]; summe += k.schaden * anteil;
+      var letzter = b.besiegt && summe >= b.lebenspunkte - 1e-6;
+      status.textContent = k.name + " greift an · " + (anzahl - i) + " / " + anzahl; phase("vorsturm");
+      var stand = summe, ok = await keks.angriff(i, { schaden: k.schaden, summe: stand, wucht: bossTrefferWucht(k.schaden, b.lebenspunkte).rueckstoss, letzter: letzter }, function () { phase("schlag"); setzeLp(stand, false); });
+      if (!ok || !gueltig(lauf)) return false;
+      if (letzter) { phase("finale"); status.textContent = "K.O.!"; return await keks.ko(i) && gueltig(lauf); }
+    }
+    return true;
+  }
   function phase(name) { arena.setAttribute("data-kampfphase", name); }
   function reinigen() {
     rigBelebt = false; rigSofort = true; if (rig) rig.stop();
     ruheMarke++; ruheAktiv = false; sequenzMarke++; sequenzAktiv = null;
+    if (keks) keks.halte();
     animationen.forEach(function (a) { a.cancel(); }); animationen.clear();
     wartende.forEach(function (resolve, id) { clearTimeout(id); resolve(false); }); wartende.clear();
     if (angreifer) angreifer.remove(); angreifer = null;
@@ -353,7 +393,8 @@ function bossKarte(b, kontext) {
     setzeBossPose(b.besiegt ? "ko" : "bereit");
     platz.querySelectorAll(".stempel").forEach(function (e) { e.remove(); });
     platz.classList.toggle("tot", !!b.besiegt);
-    arena.classList.toggle("feuerwerk", !!b.bis && (b.besiegt || !!(b.aktiv && b.festtag && b.festtag.feuerwerk)));
+    arena.classList.toggle("feuerwerk", festFeuerwerk());
+    if (keks && !animiert) keks.zeige(b.schaden, b.besiegt, festFeuerwerk());
     reihe.querySelectorAll(".boss-team-jubel").forEach(function (e) { e.classList.remove("boss-team-jubel"); });
     Array.prototype.forEach.call(reihe.children, function (z) {
       if (z._k) { stellePose(z, b.besiegt ? "jubel" : "bereit"); if (b.besiegt && animiert) z.classList.add("boss-team-jubel"); }
@@ -432,6 +473,12 @@ function bossKarte(b, kontext) {
     var summe = 0, fertig = false;
     arena.classList.remove("feuerwerk");
     try {
+      if (b.keks && await Promise.race([keksVorbereiten(), warte(4000, lauf).then(function () { return false; })])) {
+        if (!gueltig(lauf) || !await keksKampf(lauf, anteil)) return;
+        fertig = true; bossGezeigt[schluessel] = true; return;
+      }
+      if (!gueltig(lauf)) return;
+      ohneKeks = !!b.keks;
       if ((!bossAuftrittGezeigt[auftrittSchluessel] || erzwingen) && !await auftritt(lauf)) return;
       var folge = b.kaempfer.map(function (k, i) { return i; }).reverse();
       for (var n = 0; n < folge.length; n++) {
@@ -500,9 +547,11 @@ function bossKarte(b, kontext) {
       fertig = true;
       bossGezeigt[schluessel] = true;
     } finally {
+      ohneKeks = false;
       if (lauf === durchlauf) {
         reinigen();
         if (arena.isConnected) endstand(fertig, true);
+        if (keks && fertig) keks.beruhige(festFeuerwerk());
         if (bossKampfAbbrechen === abbrechen && !ruheAktiv) bossKampfAbbrechen = null;
       }
     }
@@ -510,8 +559,9 @@ function bossKarte(b, kontext) {
   Array.from(new Set(Object.values(sequenzen).map(function (s) { return s.atlas; }))).forEach(function (url) { bossSequenzCache.get(url).then(function () { if (arena.isConnected && !sequenzAktiv && arena.getAttribute('data-kampfphase') === 'ende') setzeBossPose(b.besiegt ? 'ko' : 'bereit'); }); });
   // Kein 0-LP-Zwischenstand beim Öffnen mit reduzierter Bewegung oder leerem Team.
   endstand(false);
+  if (b.keks) requestAnimationFrame(function () { if (arena.isConnected) keksVorbereiten(); });
   bossKampfDarstellung = function () { if (arena.isConnected) { durchlauf++; reinigen(); endstand(false, true); } };
-  bossKampfDarstellung.entfernen = function () { durchlauf++; reinigen(); if (rig) { rig.destroy(); rig = null; } if (bossKampfAbbrechen === abbrechen) bossKampfAbbrechen = null; };
+  bossKampfDarstellung.entfernen = function () { durchlauf++; reinigen(); keksWeg(); if (rig) { rig.destroy(); rig = null; } if (bossKampfAbbrechen === abbrechen) bossKampfAbbrechen = null; };
   requestAnimationFrame(function () { if (arena.isConnected) spiele(false); });
   return karteElement;
 }

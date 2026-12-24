@@ -8,6 +8,7 @@ import { pruefeInitData } from "./miniapp/auth.js";
 import { type Gruppenpost, type Gruppensenden, bearbeiteApi } from "./miniapp/api.js";
 import { log } from "./log.js";
 import { BOSS_REAKTIONS_PFAD, bossReaktionsMedium } from "./boss/reaktionen.js";
+import { keksMedium } from "./boss/keks-medien.js";
 import { FIGUREN_MEDIEN_PFAD, figurMedium } from "./figuren/arcade.js";
 
 export const WEBHOOK_PFAD = "/telegram";
@@ -120,6 +121,15 @@ export function erstelleServer(optionen: { bot?: Bot; webhookSecret?: string; mi
     }
     if (optionen.miniApp && req.method === "GET" && (pfad === MINIAPP_PFAD || pfad === `${MINIAPP_PFAD}/`)) {
       seite(res);
+      return;
+    }
+    const keks = optionen.miniApp && req.method === "GET" && pfad.startsWith(BOSS_REAKTIONS_PFAD) ? keksMedium(pfad.slice(BOSS_REAKTIONS_PFAD.length)) : null;
+    if (keks) {
+      const kopf: Record<string, string> = { "content-type": keks.typ, "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff", vary: "accept-encoding" };
+      const packen = keks.typ.startsWith("text/") && /\bgzip\b/.test(String(req.headers["accept-encoding"] ?? ""));
+      const inhalt = packen ? gzipSync(keks.inhalt) : keks.inhalt;
+      res.writeHead(200, { ...kopf, ...(packen ? { "content-encoding": "gzip" } : {}), "content-length": inhalt.length });
+      res.end(inhalt);
       return;
     }
     if (optionen.miniApp && pfad.startsWith(BOSS_REAKTIONS_PFAD)) {
