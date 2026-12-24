@@ -7,37 +7,37 @@ import { LINIE, Stift, auge, ellipse, kreis, setze, strich } from "./figur.js";
  */
 export type PlaetzchenPose = "bereit" | "treffer" | "ko";
 
-const TEIG = "#c47a35";
-const RAND = "#a45f24";
-const KRUME = "#e6ac66";
-const GUSS = "#fffaf0";
-const ROT = "#d8262e";
-const GRUEN = "#2f9e4f";
+export const TEIG = "#c47a35";
+export const RAND = "#a45f24";
+export const KRUME = "#e6ac66";
+export const GUSS = "#fffaf0";
+export const ROT = "#d8262e";
+export const GRUEN = "#2f9e4f";
 
 /** Rumpf mit Armen und Beinen; die linke Hand hängt, die rechte hält die Zuckerstange hoch. */
-const RUMPF =
+export const RUMPF =
   "M92 112 C76 118 60 124 46 134 C32 142 20 138 17 150 C14 164 30 174 44 166 C56 160 68 154 80 152 " +
   "C82 166 74 178 64 188 C50 202 58 220 78 218 C96 216 108 204 120 188 C132 204 144 216 162 218 " +
   "C182 220 190 202 176 188 C166 178 158 166 160 152 C176 146 196 132 208 116 C218 102 208 86 194 90 " +
   "C184 93 180 102 170 108 C162 113 154 113 148 112 Z";
-const KOPF = ellipse(120, 76, 47, 42);
+export const KOPF = ellipse(120, 76, 47, 42);
 
 /** Dunkler gebackene Poren und Brösel auf dem Teig. */
-const poren = (pts: readonly (readonly [number, number, number])[]) =>
+export const poren = (pts: readonly (readonly [number, number, number])[]) =>
   pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${RAND}" opacity=".6"/>`).join("");
 
 /** Zuckerguss: weiße Linie mit dunkler Kante. */
-const guss = (d: string, breite = 4.6) => strich(d, breite + 2.6, LINIE) + strich(d, breite, GUSS);
+export const guss = (d: string, breite = 4.6) => strich(d, breite + 2.6, LINIE) + strich(d, breite, GUSS);
 
-const riss = (d: string) => strich(d, 4.2, "#6d3a13") + strich(d, 1.6, "#2b1206");
+export const riss = (d: string) => strich(d, 4.2, "#6d3a13") + strich(d, 1.6, "#2b1206");
 
-function kruemel(st: Stift, pts: readonly (readonly [number, number, number])[]): string {
+export function kruemel(st: Stift, pts: readonly (readonly [number, number, number])[]): string {
   return pts
     .map(([x, y, g], i) => st.form(setze("M-6 -4 L1 -7 L7 -2 L5 5 L-3 6 L-7 2 Z", x, y, i * 47, g), TEIG, { linie: 2 }))
     .join("");
 }
 
-function muetze(st: Stift, x: number, y: number, w: number): string {
+export function muetze(st: Stift, x: number, y: number, w: number): string {
   const zipfel = "M-40 0 C-36 -28 -14 -46 12 -44 C34 -42 50 -28 58 -8 C46 -18 38 -18 36 -10 C36 -4 38 0 38 2 Z";
   const rand = "M-46 4 C-48 -8 -36 -10 -30 -7 C-20 -14 -10 -12 -4 -9 C6 -15 16 -12 22 -8 C32 -12 46 -8 45 4 C44 14 34 13 28 10 C20 16 8 14 2 11 C-8 16 -18 14 -24 11 C-34 15 -45 13 -46 4 Z";
   return (
@@ -48,7 +48,7 @@ function muetze(st: Stift, x: number, y: number, w: number): string {
 }
 
 /** Zuckerstange, unten zum Spieß gelutscht; Ursprung ist die Hand. */
-function zuckerstange(st: Stift, x: number, y: number, w: number): string {
+export function zuckerstange(st: Stift, x: number, y: number, w: number): string {
   const stange = "M-5 34 L0 52 L5 34 L5 -36 C5 -50 26 -50 26 -36 C26 -28 36 -28 36 -36 C36 -64 -5 -64 -5 -36 Z";
   const streifen = [-46, -30, -14, 2, 18, 34]
     .map((v) => `<path d="${setze(`M-9 ${v + 7} L9 ${v - 3} L9 ${v + 4} L-9 ${v + 14} Z`, x, y, w)}" fill="${ROT}"/>`)
@@ -56,9 +56,9 @@ function zuckerstange(st: Stift, x: number, y: number, w: number): string {
   return st.form(setze(stange, x, y, w), GUSS, { linie: 2.8, innen: streifen });
 }
 
-const kreuzauge = (x: number, y: number, r = 9) => guss(`M${x - r} ${y - r} L${x + r} ${y + r} M${x + r} ${y - r} L${x - r} ${y + r}`, 5);
+export const kreuzauge = (x: number, y: number, r = 9) => guss(`M${x - r} ${y - r} L${x + r} ${y + r} M${x + r} ${y - r} L${x - r} ${y + r}`, 5);
 
-function maul(st: Stift, d: string, zaehne: string): string {
+export function maul(st: Stift, d: string, zaehne: string): string {
   return st.form(d, "#4a0f12", { linie: 2.8, licht: 0, innen: `<path d="${zaehne}" fill="${GUSS}" stroke="${LINIE}" stroke-width="1.4" stroke-linejoin="round"/>` });
 }
 
@@ -68,18 +68,18 @@ type Biss = readonly (readonly [number, number, number])[];
  * Beißt Kreise aus einer Zeichnung heraus: innen helle Krume mit dunkler Kante, dahinter nichts mehr.
  * `form` ist der Umriss, auf dem die Bisskante liegen darf.
  */
-function beisse(st: Stift, inhalt: string, form: string, bisse: Biss): string {
+export function beisse(st: Stift, inhalt: string, form: string, bisse: Biss): string {
   if (!bisse.length) return inhalt;
   const kreise = (mehr: number, farbe: string) => bisse.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r + mehr}" fill="${farbe}"/>`).join("");
   return st.maske(inhalt + st.clip(form, kreise(7, KRUME) + kreise(2.6, LINIE)), kreise(0, "#000"));
 }
 
 /** Was je Knabberstufe fehlt: erst ein Stück Kopf, dann der linke Arm, dann das rechte Bein. */
-const BISS_KOPF: Biss = [[172, 88, 13], [165, 107, 12], [180, 72, 9]];
-const BISS_ARM: Biss = [[66, 140, 13], [71, 157, 11], [50, 128, 14], [48, 152, 20], [26, 156, 24], [30, 136, 18]];
-const BISS_BEIN: Biss = [[152, 184, 11], [167, 176, 11], [142, 201, 13], [180, 188, 18], [166, 208, 22], [148, 218, 14]];
+export const BISS_KOPF: Biss = [[172, 88, 13], [165, 107, 12], [180, 72, 9]];
+export const BISS_ARM: Biss = [[66, 140, 13], [71, 157, 11], [50, 128, 14], [48, 152, 20], [26, 156, 24], [30, 136, 18]];
+export const BISS_BEIN: Biss = [[152, 184, 11], [167, 176, 11], [142, 201, 13], [180, 188, 18], [166, 208, 22], [148, 218, 14]];
 
-function rumpf(st: Stift, stufe = 0): string {
+export function rumpf(st: Stift, stufe = 0): string {
   return beisse(st, ganzerRumpf(st), RUMPF, [...(stufe >= 2 ? BISS_ARM : []), ...(stufe >= 3 ? BISS_BEIN : [])]);
 }
 
@@ -94,7 +94,7 @@ function ganzerRumpf(st: Stift): string {
   );
 }
 
-const knoepfe = (st: Stift) =>
+export const knoepfe = (st: Stift) =>
   st.form(kreis(120, 136, 7.5), ROT, { linie: 2.2 }) + st.form(kreis(120, 158, 7.5), GRUEN, { linie: 2.2 });
 
 function bereit(st: Stift, stufe: number): string {
