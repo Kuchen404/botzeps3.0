@@ -74,6 +74,19 @@ describe("Weihnachtsboss", () => {
     expect((await t.lauf("2026-12-24T17:05:00Z"))).toEqual([]); // nur einmal
   });
 
+  it("wird am Morgen einmal angedeutet, ohne ihn zu verraten; nach 18 Uhr nicht mehr", async () => {
+    const t = await aufbau();
+    const morgens = (await t.lauf("2026-12-24T08:00:30Z")).filter((x) => x.includes("kommt Besuch"));
+    expect(morgens).toHaveLength(1);
+    expect(morgens[0]).not.toMatch(/Plätzchen|Boss/i);
+    expect((await t.lauf("2026-12-24T08:05:00Z")).join()).not.toContain("kommt Besuch");
+
+    const spaet = await aufbau();
+    const texte = (await spaet.lauf("2026-12-24T17:00:30Z")).join();
+    expect(texte).toContain("WEIHNACHTSBOSS");
+    expect(texte).not.toContain("kommt Besuch");
+  });
+
   it("wird bei späterem Einschalten nachgeholt, aber nicht mehr nach dem 3. Januar", async () => {
     const spaet = await aufbau();
     expect((await spaet.lauf("2026-12-25T09:00:00Z")).join()).toContain("WEIHNACHTSBOSS");
