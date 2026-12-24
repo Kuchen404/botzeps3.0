@@ -312,6 +312,7 @@ window.MINISPIEL_SZENEN.tresor = function (a) {
   else endstand(false);
   tresorDarstellung = function () { if (root.isConnected) endstand(false); };
   tresorBilder(a).then(function () { if (root.isConnected) medien(); });
+  spielBuehne.spiegle('tresor', arena, a, tresorRegie);
   requestAnimationFrame(function () {
     if (!root.isConnected) return;
     if (!bewegung() || document.hidden) { endstand(true); return; }

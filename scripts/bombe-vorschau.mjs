@@ -2,7 +2,10 @@ import {readFileSync, writeFileSync} from 'node:fs';
 import {FIGUREN, figurSvg} from '../dist/figuren/figuren.js';
 import {ATLAS_DATEIEN} from '../dist/figuren/atlanten.js';
 import {figurMedium} from '../dist/figuren/arcade.js';
+import {DUELL_BILDER} from '../dist/figuren/duell-medien.js';
+import {mitBuehne} from './buehne/teile.mjs';
 
+const RING='data:image/png;base64,'+figurMedium(DUELL_BILDER.ring).toString('base64');
 const nummern=[0,3,7];
 const medien=Object.fromEntries(nummern.map(nr=>[ATLAS_DATEIEN[nr],'data:image/png;base64,'+figurMedium(ATLAS_DATEIEN[nr]).toString('base64')]));
 const figuren=Object.fromEntries(nummern.map(nr=>[nr,Object.fromEntries(['bereit','schlag','jubel','ko'].map(p=>[p,figurSvg(FIGUREN[nr],p,{id:`bv${nr}${p}`})]))]));
@@ -27,9 +30,9 @@ function render(){
  if(modus==='leer'){spieler=[];folge=[];}
  const verlauf=folge.map((traeger,i)=>({traeger,zeitpunkt:'2026-10-'+(19+i)+'T08:00:00Z',art:i?'training':'start'}));
  if(modus==='korrektur')verlauf.push({traeger:'p',zeitpunkt:'2026-10-23T12:00:00Z',art:'korrektur'});
- const b={id:'vorschau'+ ++beispiel,spieler,figuren,traeger:verlauf.at(-1)?.traeger??null,verlauf,zeitzone:'Europe/Berlin'};
+ const b={kulisse:${JSON.stringify(RING)},id:'vorschau'+ ++beispiel,spieler,figuren,traeger:verlauf.at(-1)?.traeger??null,verlauf,zeitzone:'Europe/Berlin'};
  document.getElementById('demo').replaceChildren(bombenSzene(b,modus==='ende'));
 }
 document.getElementById('szenario').addEventListener('change',render);render();</script></html>`;
 new Function(html.match(/<script>([\s\S]*)<\/script>/)[1]);
-const target=process.argv[2]||'bombe-vorschau.html';writeFileSync(target,html);console.log(target);
+const target=process.argv[2]||'bombe-vorschau.html';writeFileSync(target,mitBuehne(html));console.log(target);

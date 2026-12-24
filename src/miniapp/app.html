@@ -381,6 +381,8 @@ function aktualisiereBombe(knopf) {
 }
 setInterval(function () { if (!document.hidden) aktualisiereBombe(); }, 30000);
 
+/** PixiJS für die WebGL-Bühnen (spiele/buehne.js, spiele/kekskampf.js); wird erst bei Bedarf geladen. */
+var PIXI_PFAD = "{{PIXI}}";
 /* {{MINISPIEL_SKRIPTE}} */
 
 /** Minispiel der laufenden Woche: Regel, Stand und je nach Spiel Berg, Seil oder Code. */

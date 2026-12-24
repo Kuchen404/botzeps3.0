@@ -562,6 +562,7 @@ function bossKarte(b, kontext) {
   if (b.keks) requestAnimationFrame(function () { if (arena.isConnected) keksVorbereiten(); });
   bossKampfDarstellung = function () { if (arena.isConnected) { durchlauf++; reinigen(); endstand(false, true); } };
   bossKampfDarstellung.entfernen = function () { durchlauf++; reinigen(); keksWeg(); if (rig) { rig.destroy(); rig = null; } if (bossKampfAbbrechen === abbrechen) bossKampfAbbrechen = null; };
+  if (b.buehne) spielBuehne.spiegle("boss", arena, b, schweinehundRegie);
   requestAnimationFrame(function () { if (arena.isConnected) spiele(false); });
   return karteElement;
 }

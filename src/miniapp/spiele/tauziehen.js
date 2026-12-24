@@ -487,6 +487,7 @@ window.MINISPIEL_SZENEN.tauziehen = function (a) {
     } finally { if (nr === lauf) { reinigen(); if (root.isConnected) endstand(true); if (tauziehenAbbrechen === abbrechen) tauziehenAbbrechen = null; } }
   }
   skip.onclick = abbrechen; replay.onclick = function () { spiele(0, true); }; endstand(false);
+  spielBuehne.spiegle("tauziehen", arena, a, tauziehenRegie);
   requestAnimationFrame(function () {
     if (!root.isConnected) return; var ab = tauziehenFortsetzung(gesehen && gesehen.signaturen, signaturen);
     if (ab === null) { if (a.abgeschlossen && gesehen && !gesehen.abgeschlossen) spiele(Math.max(0, stationen.length - 1), false); else endstand(true); }

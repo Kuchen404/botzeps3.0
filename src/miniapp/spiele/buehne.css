@@ -1,0 +1,39 @@
+/* Gemeinsame WebGL-Bühne: Solange `bu-an` gesetzt ist, malt die Leinwand; HTML liefert Texte, Schilder und die Bewegung. */
+.bu-leinwand { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; opacity: 0; }
+.bu-an > .bu-leinwand { opacity: 1; }
+.bu-an .ms-avatar > svg { visibility: hidden; }
+/* Gleiche Figuren teilen sich Ausschnitte per id: Bleiben sie unsichtbar, verschwindet auch dieselbe Figur in der Spielerliste. */
+.bu-an clipPath *, .bu-an mask * { visibility: visible; }
+.bu-an .ms-avatar-ersatz { color: transparent !important; text-shadow: none !important; background: none !important; }
+.bu-an .ms-avatar-ich::after { display: none; }
+.bu-an .gp-landschaft, .bu-an .gp-wetter, .bu-an .gp-kino-kulisse, .bu-an .gp-laeufer::before { visibility: hidden; }
+.bu-an > .gp-kino { background: none; }
+/* Boss: Figuren, Treffer und Splitter malt die Bühne, Zahlen und Schriftzüge bleiben Text. */
+.arena.bu-an { background: #1a0d1c !important; }
+.bu-an > .lp, .bu-an > .boss-kamera, .bu-an > .boss-kampf-status, .bu-an > .kaempfer { position: relative; z-index: 1; }
+.bu-an .bossbild { filter: none !important; }
+.bu-an .bossbild > svg, .bu-an .figur > svg, .bu-an .kaempfer .avatar, .bu-an .boss-angreifer .avatar, .bu-an .trefferfunken, .bu-an .boss-ring, .bu-an .boss-staub, .bu-an .boss-schnipsel, .bu-an .boss-bodenwelle { visibility: hidden; }
+.bu-an .boss-buehne::before, .bu-an .figur::before { display: none !important; }
+.bu-an .boss-angreifer { filter: none; }
+.bu-an .kaempfer, .bu-an .boss-kampf-status { text-shadow: 0 1px 2px #150716, 0 0 5px #150716, 0 0 5px #150716; }
+.bu-an[data-kampfphase] .kaempfer { opacity: 1; }
+.boss-arcade.stufe2.bu-an .bossbild { width: 276px; height: 268px; margin-left: -138px; top: 16px; }
+.boss-arcade.stufe2.bu-an .bossbild > svg { width: 276px; height: 268px; max-width: none; }
+.bu-an > .lp > .text { position: relative; z-index: 2; }
+/* Duell */
+.bu-an > .dd-kulisse, .bu-an .dd-impact, .bu-an .dd-tempo, .bu-an .dd-athlet::before { visibility: hidden; }
+/* Zombie */
+.bu-an > .zh-hintergrund, .bu-an > .zh-hordenlicht, .bu-an .zh-akteur::before, .bu-an .zh-spore, .bu-an .zh-serumwelle { visibility: hidden; }
+.bu-an .zh-koerper, .bu-an .zh-haltung { filter: none !important; }
+/* Bombe */
+.bomben-buehne.bu-an::before, .bomben-buehne.bu-an::after { display: none; }
+.bu-an .bomben-bodenschatten, .bu-an .bomben-wolke, .bu-an .bomben-stern, .bu-an .bomben-flugspur, .bu-an .bomben-fangring { visibility: hidden; }
+/* Tresor: Raum und Safe bleiben HTML (die Tür dreht sich in 3D), die Leinwand liegt mit Figuren und Licht davor. */
+.tr-arena.bu-an > .bu-leinwand { z-index: 4; }
+.bu-an .tr-akteur::before, .bu-an .tr-funke, .bu-an .tr-klick { visibility: hidden; }
+/* Kopfgeld: Die Karte malt die Bühne, START und VERSTECK bleiben Text. */
+.bu-an > .kg-dekor > svg, .bu-an .kg-akteur::before, .bu-an .kg-kino-person::before, .bu-an .kg-kino::before, .bu-an .kg-kino-kulisse, .bu-an .kg-tempostrich, .bu-an .kg-trittstaub, .bu-an .kg-muenze { visibility: hidden; }
+.kg-arena.bu-an > .kg-kino { background: none; }
+/* Tauziehen: Das Seil bleibt die berechnete Kurve, die Körper verformt die Bühne mit denselben Werten. */
+.bu-an > .tz-kulisse, .bu-an > .tz-licht, .bu-an .tz-koerper, .bu-an .tz-staub, .bu-an .tz-spur, .bu-an .tz-spritzer, .bu-an .tz-welle { visibility: hidden; }
+.bu-an .tz-body, .bu-an .tz-beitrag .ms-avatar { filter: none !important; }

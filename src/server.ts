@@ -9,6 +9,7 @@ import { type Gruppenpost, type Gruppensenden, bearbeiteApi } from "./miniapp/ap
 import { log } from "./log.js";
 import { BOSS_REAKTIONS_PFAD, bossReaktionsMedium } from "./boss/reaktionen.js";
 import { keksMedium } from "./boss/keks-medien.js";
+import { KEKS_PIXI } from "./boss/keks-pixi.js";
 import { FIGUREN_MEDIEN_PFAD, figurMedium } from "./figuren/arcade.js";
 
 export const WEBHOOK_PFAD = "/telegram";
@@ -18,6 +19,7 @@ const SPIELE = new URL("./miniapp/spiele/", import.meta.url);
 const dateien = readdirSync(SPIELE).sort();
 const skripte = ["runtime.js", ...dateien.filter((f) => f.endsWith(".js") && f !== "runtime.js")];
 const VORLAGE = readFileSync(new URL("./miniapp/app.html", import.meta.url), "utf8")
+  .replace("{{PIXI}}", BOSS_REAKTIONS_PFAD + KEKS_PIXI)
   .replace("/* {{MINISPIEL_STILE}} */", () => dateien.filter((f) => f.endsWith(".css")).map((f) => readFileSync(new URL(f, SPIELE), "utf8")).join("\n"))
   .replace("/* {{MINISPIEL_SKRIPTE}} */", () => skripte.map((f) => readFileSync(new URL(f, SPIELE), "utf8")).join("\n"));
 /**

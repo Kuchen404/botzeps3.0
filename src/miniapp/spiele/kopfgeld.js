@@ -340,6 +340,7 @@ window.MINISPIEL_SZENEN.kopfgeld = function (a) {
     if (nr === lauf) { reinigen(); if (root.isConnected) endstand(true); if (kopfgeldAbbrechen === abbrechen) kopfgeldAbbrechen = null; }
   }
   skip.onclick = abbrechen; replay.onclick = function () { spiele(0, true); }; endstand(false);
+  spielBuehne.spiegle("kopfgeld", arena, a, kopfgeldRegie);
   requestAnimationFrame(function () { if (!root.isConnected) return; var ab = kopfgeldFortsetzung(gesehen && gesehen.signaturen, signaturen); if (ab === null) { if (a.abgeschlossen && gesehen && !gesehen.abgeschlossen) spiele(Math.max(0, stationen.length - 1), false); else endstand(true); } else if (gesehen && ab === 0) korrigiere(); else spiele(ab, !gesehen); });
   return root;
 };
