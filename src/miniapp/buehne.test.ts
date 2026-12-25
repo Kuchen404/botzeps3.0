@@ -49,7 +49,7 @@ describe("Gemeinsame WebGL-Bühne", () => {
       const html = await (await fetch(basis + "/app")).text();
       const pfad = /var PIXI_PFAD = "([^"]+)"/.exec(html)?.[1];
       expect(pfad).toMatch(/^\/api\/bossbild\/keks-pixi-[0-9a-f]{12}\.js$/);
-      expect(html.indexOf("PIXI_PFAD =")).toBeLessThan(html.indexOf("var spielBuehne"));
+      expect(html.indexOf("PIXI_PFAD =")).toBeLessThan(html.indexOf("var PAKETE ="));
       expect(existsSync(new URL(`../boss/medien/${pfad!.split("/").at(-1)}`, import.meta.url))).toBe(true);
     } finally {
       server.close();

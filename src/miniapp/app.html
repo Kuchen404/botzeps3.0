@@ -129,6 +129,7 @@
     background: #ffe8a8; clip-path: polygon(50% 0,58% 32%,86% 12%,69% 42%,100% 50%,69% 58%,86% 88%,58% 68%,50% 100%,42% 68%,14% 88%,31% 58%,0 50%,31% 42%,14% 12%,42% 32%);
     animation: trefferfunken .3s ease-out forwards; }
   @keyframes trefferfunken { from { transform: translate(-50%,-50%) scale(.3) rotate(-15deg); opacity: .9; } to { transform: translate(-50%,-50%) scale(1.3) rotate(15deg); opacity: 0; } }
+  .laedt { min-height: 380px; display: grid; place-content: center; text-align: center; color: var(--hint); font-size: 14px; }
   /* Spielerfiguren */
   .kaempfer > div.mitfigur { width: 54px; }
   .figur { position: relative; width: 54px; height: 80px; margin: 0 auto 2px; }
@@ -165,7 +166,6 @@
   @keyframes aufsteigen { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -46px); } }
   @keyframes stempeln { from { transform: translate(-50%, -50%) rotate(-12deg) scale(2.2); opacity: 0; } to { transform: translate(-50%, -50%) rotate(-12deg) scale(1); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .bossbild, .stufe2 .bossbild, .stempel, .zahl, .trefferfunken, .figur > .bz-spieler-illustriert { animation: none !important; } .bossplatz.tot .bossbild, .lp > .rest { transition: none; } }
-  /* {{MINISPIEL_STILE}} */
 </style>
 </head>
 <body>
@@ -383,15 +383,69 @@ setInterval(function () { if (!document.hidden) aktualisiereBombe(); }, 30000);
 
 /** PixiJS für die WebGL-Bühnen (spiele/buehne.js, spiele/kekskampf.js); wird erst bei Bedarf geladen. */
 var PIXI_PFAD = "{{PIXI}}";
-/* {{MINISPIEL_SKRIPTE}} */
+/** Code und Stile je Spiel (pakete.ts). Geladen wird nur, was der Stand-Tab gerade zeigt; danach liegt es im Cache des Handys. */
+var PAKETE = "{{PAKETE}}", paketLadung = {}, paketDa = {};
+/** Stile an ihre feste Stelle setzen, damit die Ladereihenfolge am Aussehen nichts ändert. */
+function paketStil(nr, css) {
+  var s = document.createElement("style"), danach = Array.from(document.querySelectorAll("style[data-nr]")).find(function (x) { return Number(x.getAttribute("data-nr")) > nr; });
+  s.setAttribute("data-nr", nr);
+  s.textContent = css;
+  document.head.insertBefore(s, danach || null);
+}
+function ladeSkript(name) {
+  if (!paketLadung[name]) {
+    paketLadung[name] = new Promise(function (ok, fehler) {
+      // Wegen der CSP braucht das Skript den Nonce der Seite.
+      var s = document.createElement("script");
+      s.nonce = document.querySelector("script[nonce]").nonce;
+      s.async = false;
+      s.onload = ok;
+      s.onerror = function () { s.remove(); delete paketLadung[name]; fehler(new Error("Spiel nicht geladen")); };
+      s.src = PAKETE[name];
+      document.head.appendChild(s);
+    });
+  }
+  return paketLadung[name];
+}
+function ladePaket(name) {
+  return Promise.all([ladeSkript("basis"), ladeSkript(name)]).then(function () {
+    paketDa[name] = true;
+  });
+}
+/** Merkt sich, was der Stand-Tab zeigt, damit es beim nächsten Öffnen sofort mitlädt. */
+function merkePakete(namen) {
+  try { localStorage.setItem("botzeps-pakete", namen.join()); } catch (e) { /* nur ein Vorsprung */ }
+}
+// Was zuletzt zu sehen war, gleich mitladen statt erst nach der API-Antwort.
+try { (localStorage.getItem("botzeps-pakete") || "").split(",").forEach(function (n) { if (PAKETE[n]) ladePaket(n).catch(function () {}); }); } catch (e) { /* ohne Speicher lädt es eben danach */ }
+
+/** Karten der Bosse; bis der Code da ist, steht ein Platzhalter gleicher Größenordnung da. */
+function bossPlatz(bosse, kontext) {
+  if (paketDa.boss) return bossBereich(bosse, kontext);
+  var platz = el("div", { class: "karte laedt", text: "Der Boss macht sich bereit …" });
+  function lade() {
+    ladePaket("boss").then(function () { if (platz.isConnected) platz.replaceWith(bossBereich(bosse, kontext)); }, function () {
+      platz.replaceChildren(el("p", { text: "Der Bosskampf konnte nicht geladen werden." }), el("button", { class: "knopf leise", text: "Nochmal versuchen", onclick: lade }));
+    });
+  }
+  lade();
+  return platz;
+}
 
 /** Minispiel der laufenden Woche: Regel, Stand und je nach Spiel Berg, Seil oder Code. */
-function minispielKarte(m) {
+function minispielKarte(m, ohneSzene) {
   var kinder = [el("p", { class: "hint regel", text: m.regel })];
+  if (PAKETE[m.art] && !paketDa[m.art] && !ohneSzene) {
+    kinder.push(el("div", { class: "laedt", text: "Das Spiel wird geladen …" }));
+    var platz = minispielRahmen(m, kinder), tausche = function (ohne) { if (platz.isConnected) platz.replaceWith(minispielKarte(m, ohne)); };
+    ladePaket(m.art).then(function () { tausche(false); }, function () { tausche(true); }); // ohne Szene bleibt der Stand als Text
+    return platz;
+  }
   var szene = m.animation && window.MINISPIEL_SZENEN && window.MINISPIEL_SZENEN[m.art] ? window.MINISPIEL_SZENEN[m.art](m.animation) : null;
   if (szene) kinder.push(szene);
-  if (m.status && !m.bombe && !szene) kinder.push(el("div", { class: "spielstatus", text: m.status }));
-  if (m.bombe) kinder.push(bombenSzene(m.bombe, !!m.abgeschlossen));
+  var bombe = m.bombe && window.bombenSzene ? bombenSzene(m.bombe, !!m.abgeschlossen) : null;
+  if (m.status && !bombe && !szene) kinder.push(el("div", { class: "spielstatus", text: m.status }));
+  if (bombe) kinder.push(bombe);
   if (m.gipfel && !szene) kinder.push(berg(m.gipfel));
   if (m.seil && !szene) {
     var links = 50 - m.seil.zug * 50;
@@ -403,6 +457,9 @@ function minispielKarte(m) {
   }
   if (m.code && !szene) kinder.push(el("div", { class: "code", text: m.code }));
   m.liste.forEach(function (x) { kinder.push(zeile(x.name, x.text, x.ich ? "ich" : "")); });
+  return minispielRahmen(m, kinder);
+}
+function minispielRahmen(m, kinder) {
   var k = karte(m.emoji + " " + m.name + " · Woche " + m.woche, kinder);
   k.classList.add("minispiel-karte");
   return k;
@@ -410,6 +467,7 @@ function minispielKarte(m) {
 
 function standTab(s) {
   var kinder = [];
+  merkePakete(s ? [(s.boss || s.weihnachtsboss) && "boss", s.minispiel && s.minispiel.art].filter(Boolean) : []);
   if (!s) return [karte(null, [el("p", { text: "Du bist in keiner Season. In der Gruppe /season tippen oder trainieren, dann bist du dabei." })])];
   var ich = s.ich;
   if (s.figur && s.figur.darfWaehlen) {
@@ -429,7 +487,7 @@ function standTab(s) {
     return kinder;
   }
   var bosse = [s.weihnachtsboss, s.boss].filter(Boolean), aktiveBosse = bosse.filter(function (b) { return b.aktiv; });
-  if (aktiveBosse.length) kinder.push(bossBereich(aktiveBosse, s.chat + ":" + s.start));
+  if (aktiveBosse.length) kinder.push(bossPlatz(aktiveBosse, s.chat + ":" + s.start));
   if (s.minispiel) kinder.push(minispielKarte(s.minispiel));
   kinder.push(karte(s.laeuft ? "Woche " + s.woche + " von " + s.wochen : "Endstand", [
     el("div", { class: "gross", text: zahl(ich.gesamt) + " Punkte" }),
@@ -455,7 +513,7 @@ function standTab(s) {
       el("div", { class: "hint", text: "Links: Schnitt deiner Kalibrierwoche. Rechts: Schnitt deiner Messungen der letzten 7 Tage – ältere fallen täglich raus, deshalb ändert sich der Wert auch ohne neue Messung." })
     ]));
   }
-  if (bosse.length && !aktiveBosse.length) kinder.push(bossBereich(bosse, s.chat + ":" + s.start));
+  if (bosse.length && !aktiveBosse.length) kinder.push(bossPlatz(bosse, s.chat + ":" + s.start));
   if (s.verlauf) kinder.push(karte("Punkteverlauf", [diagramm(s.verlauf.x, s.verlauf.reihen, "Punkte", s.verlauf.achse)]));
   if (s.teams.length) kinder.push(karte("Teams", s.teams.map(function (t) {
     return zeile(t.platz + ". " + t.name, zahl(t.gesamt) + (t.bonus ? " (inkl. " + zahl(t.bonus) + " Bonus)" : ""));
@@ -836,18 +894,10 @@ function zeigeFehler(f) {
 }
 
 function zeichne() {
-  if (tauziehenAbbrechen) tauziehenAbbrechen();
-  if (zombieAbbrechen) zombieAbbrechen();
-  zombieDarstellung = null;
-  if (bombenAbbrechen) bombenAbbrechen();
-  if (duellAbbrechen) duellAbbrechen();
-  duellDarstellung = null;
-  if (tresorAbbrechen) tresorAbbrechen();
-  tresorDarstellung = null;
-  if (bossKampfDarstellung && bossKampfDarstellung.entfernen) bossKampfDarstellung.entfernen(); else if (bossKampfAbbrechen) bossKampfAbbrechen(); bossKampfDarstellung = null;
-  if (kopfgeldAbbrechen) kopfgeldAbbrechen();
-  if (gipfelAbbrechen) gipfelAbbrechen();
-  gipfelDarstellung = null;
+  // Laufende Rückblicke beenden; die Spiele, deren Code nicht geladen ist, fehlen hier einfach.
+  if (window.bossKampfDarstellung && bossKampfDarstellung.entfernen) bossKampfDarstellung.entfernen(); else if (window.bossKampfAbbrechen) bossKampfAbbrechen();
+  ["tauziehen", "zombie", "bomben", "duell", "tresor", "kopfgeld", "gipfel"].forEach(function (n) { if (window[n + "Abbrechen"]) window[n + "Abbrechen"](); });
+  ["bossKampf", "zombie", "duell", "tresor", "gipfel"].forEach(function (n) { if (window[n + "Darstellung"]) window[n + "Darstellung"] = null; });
   var s = daten.seasons[seasonIndex];
   var kinder = tab === "stand" ? standTab(s) : tab === "ruhm" ? ruhmTab() : tab === "halle" ? halleTab() : tab === "waage" ? waageTab() : tab === "eintraege" ? eintraegeTab() : einstellungenTab();
   inhalt.replaceChildren.apply(inhalt, kinder.filter(Boolean));

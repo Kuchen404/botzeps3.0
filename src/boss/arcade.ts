@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { BossStufe } from "../scoring/boss.js";
 
@@ -23,6 +24,34 @@ function bild(datei: string): string {
     cache.set(datei, uri);
   }
   return uri;
+}
+
+function geladen(datei: string): { adresse: string; bild: Buffer } {
+  let d = dateien.get(datei);
+  if (!d) {
+    const png = readFileSync(new URL(`./medien/${datei}.png`, import.meta.url));
+    d = { adresse: `${datei}-${createHash("sha256").update(png).digest("hex").slice(0, 12)}.png`, bild: png };
+    dateien.set(datei, d);
+  }
+  return d;
+}
+const dateien = new Map<string, { adresse: string; bild: Buffer }>();
+const NAMEN: readonly string[] = Object.values(MOTIVE).flatMap((m) => (m === "sofa" || m === "chips" ? [`${m}1`, `${m}2`] : [m]));
+
+/** Bossbild über seine Adresse mit Inhalts-Hash; nur bekannte Dateien. */
+export function arcadeMedium(adresse: string): Buffer | null {
+  const datei = NAMEN.find((n) => adresse.startsWith(`${n}-`));
+  if (!datei) return null;
+  const d = geladen(datei);
+  return d.adresse === adresse ? d.bild : null;
+}
+
+/** Ersetzt eingebettete Bossbilder durch Adressen: Das Handy lädt sie einmal statt mit jeder API-Antwort. */
+export function mitBildadresse(svg: string, pfad: string): string {
+  return svg.replace(/data:image\/png;base64,[A-Za-z0-9+/=]+/, (uri) => {
+    const datei = NAMEN.find((n) => cache.get(n) === uri);
+    return datei ? pfad + geladen(datei).adresse : uri;
+  });
 }
 
 /** Eingebettete PNGs funktionieren ohne weitere HTTP-Abfragen auch in resvg-Steckbriefen.

@@ -85,7 +85,7 @@ describe("Mini App", () => {
     const t = await aufbau();
     try {
       const pfad = figurSvg(FIGUREN[0]!, "bereit").match(/href="([^"]+)"/)![1]!;
-      const bild = await fetch(t.basis + pfad);
+      const bild = await fetch(t.basis + pfad, { headers: { accept: "image/png,image/*;q=0.8,*/*;q=0.5" } }); // Gerät ohne WebP
       expect(bild.status).toBe(200);
       expect(bild.headers.get("content-type")).toBe("image/png");
       expect(bild.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
@@ -165,7 +165,7 @@ describe("Mini App", () => {
       tag("2026-10-20");
       const a = (await t.holen("/api/ich")).json.seasons[0].minispiel.animation;
       expect(a.tauziehenArena).toBe("/api/figurbild/" + TAUZIEHEN_ARENA);
-      const bild = await fetch(t.basis + a.tauziehenArena);
+      const bild = await fetch(t.basis + a.tauziehenArena, { headers: { accept: "image/png" } });
       expect(bild.status).toBe(200);
       expect(bild.headers.get("content-type")).toBe("image/png");
       expect(bild.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
@@ -234,7 +234,7 @@ describe("Mini App", () => {
       expect(r.motiv).toBe("sofa");
       expect(r.treffer).toContain(r.atlas);
       expect(r.ko).toContain(r.atlas);
-      const bild = await fetch(basis+r.atlas);
+      const bild = await fetch(basis+r.atlas, { headers: { accept: "image/png" } });
       expect(bild.status).toBe(200);
       expect(bild.headers.get("content-type")).toBe("image/png");
       expect(bild.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
@@ -524,7 +524,7 @@ it('liefert Zombie-Fristen ohne Rohtrainings und nur Angriffsatlanten der anwese
     expect(a.serverZeit).toBe('2026-10-20T08:00:00.000Z');expect(a.aktuell.spieltag).toBe('2026-10-20');
     expect(a.aktuell.gefahr[kevin]).toEqual({warnAb:'2026-10-19T22:00:00.000Z',frist:'2026-10-20T22:00:00.000Z'});expect(a.aktuell.gefahr[peter]).toBeUndefined();
     expect(Object.keys(a.zombieAngriffe).sort()).toEqual(['0','gast']);expect(JSON.stringify(a)).not.toMatch(/minuten|erstellt|trainings/);
-    for(const url of Object.values(a.zombieAngriffe) as string[]){const r=await fetch(t.basis+url);expect(r.status).toBe(200);expect(r.headers.get('content-type')).toContain('image/png');expect((await r.arrayBuffer()).byteLength).toBeLessThanOrEqual(102400);}
+    for(const url of Object.values(a.zombieAngriffe) as string[]){const r=await fetch(t.basis+url,{headers:{accept:'image/png'}});expect(r.status).toBe(200);expect(r.headers.get('content-type')).toContain('image/png');expect((await r.arrayBuffer()).byteLength).toBeLessThanOrEqual(102400);}
     t.db.prepare('UPDATE teilnahme SET figur=3 WHERE nutzer=?').run(Number(peter));
     const b=(await t.holen('/api/ich')).json.seasons[0].minispiel.animation;
     expect(Object.keys(b.zombieAngriffe).sort()).toEqual(['0','3']);

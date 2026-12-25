@@ -12,3 +12,9 @@
 Ansehen: `npm run build`, dann `node scripts/<spiel>-vorschau.mjs /tmp/x.html` oder alle Spiele mit Umschalter „Neu / Bisher": `python3 scripts/buehne/probe.py /tmp/probe.html` (braucht Pillow).
 
 Browserprüfung (Rückfall, Kartenwechsel, verlorener Kontext): `node scripts/buehne/browser.mjs /tmp/probe.html`.
+
+## Laden
+
+`../pakete.ts` bündelt die Dateien dieses Ordners: `basis` (Laufzeit, Bühne) und je Spiel ein Paket unter `/api/spielcode/<spiel>-<hash>.js`. Die Mini App lädt nur, was der Stand-Tab zeigt; das Handy behält die Datei, bis sich ihr Inhalt ändert. Eine neue Datei hier muss in `INHALT` eingetragen werden (`ladezeit.test.ts` prüft das). `app.html` darf Globale der Spiele nur über `window.…` abfragen, weil sie fehlen können.
+
+Bilder: Neben jedem PNG liegt eine WebP-Fassung, die der Server bevorzugt schickt (`src/medien.ts`). Nach geänderten PNGs `python3 scripts/bilder-webp.py` ausführen.

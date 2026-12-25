@@ -2,7 +2,8 @@ import { z } from "zod";
 import { keksBuehne } from "../boss/keks-medien.js";
 import { mitMuetze } from "../figuren/weihnachtsmuetze.js";
 import { plaetzchenReaktion } from "../boss/plaetzchen.js";
-import { bossReaktionen } from "../boss/reaktionen.js";
+import { mitBildadresse } from "../boss/arcade.js";
+import { BOSS_REAKTIONS_PFAD, bossReaktionen } from "../boss/reaktionen.js";
 import { bossSvg } from "../boss/figur.js";
 import type { Db } from "../db/index.js";
 import { type NutzerZeile, gruppenDesNutzers, messMittel, setzeGruppenNachricht, speichereNutzer, sportartNachId, sportartenFuerAuswahl } from "../db/repo.js";
@@ -116,7 +117,7 @@ function bossJson(
     ...(boss.stufe === 2 && boss.name === "Der innere Schweinehund" ? { buehne: { ring: FIGUREN_MEDIEN_PFAD + DUELL_BILDER.ring } } : {}),
     name: bossAnzeigename(boss.name, boss.stufe),
     emoji: bossEmoji(boss.name),
-    bild: bossSvg(boss.name, boss.stufe),
+    bild: mitBildadresse(bossSvg(boss.name, boss.stufe), BOSS_REAKTIONS_PFAD),
     stufe: boss.stufe,
     woche: boss.woche + 1,
     aktiv: laeuft && trifftBoss(boss, tag, woche),
