@@ -2,7 +2,8 @@ import { z } from "zod";
 import { keksBuehne } from "../boss/keks-medien.js";
 import { mitMuetze } from "../figuren/weihnachtsmuetze.js";
 import { plaetzchenReaktion } from "../boss/plaetzchen.js";
-import { bossReaktionen } from "../boss/reaktionen.js";
+import { mitBildadresse } from "../boss/arcade.js";
+import { BOSS_REAKTIONS_PFAD, bossReaktionen } from "../boss/reaktionen.js";
 import { bossSvg } from "../boss/figur.js";
 import type { Db } from "../db/index.js";
 import { type NutzerZeile, gruppenDesNutzers, messMittel, setzeGruppenNachricht, speichereNutzer, sportartNachId, sportartenFuerAuswahl } from "../db/repo.js";
@@ -36,6 +37,7 @@ import { DUELL_BILDER } from "../figuren/duell-medien.js";
 import { TAUZIEHEN_ARENA } from "../figuren/tauziehen-medien.js";
 import { TRESOR_BILDER } from "../figuren/tresor-medien.js";
 import { JAGD_KULISSE } from "../figuren/lauf-atlanten.js";
+import { FIGUREN_MEDIEN_PFAD } from "../figuren/arcade.js";
 import { FIGUREN, type Pose, figurKletterSvg, figurLaufSvg, figurSvg } from "../figuren/figuren.js";
 import { ANZAHL_FIGUREN, darfFigurWaehlen, figurFreigabe, figurIn, figurenDerSeason, vergebeneFiguren, waehleFigur } from "../figuren/zuteilung.js";
 
@@ -111,9 +113,11 @@ function bossJson(
   return {
     ...(reaktion ? { reaktion } : {}),
     ...(boss.stufe === PLAETZCHEN.stufe ? { keks: keksBuehne(Object.keys(zeichnungen).map(Number)) } : {}),
+    // WebGL-Bühne (spiele/buehne-schweinehund.js); ohne dieses Feld läuft der gezeichnete Kampf
+    ...(boss.stufe === 2 && boss.name === "Der innere Schweinehund" ? { buehne: { ring: FIGUREN_MEDIEN_PFAD + DUELL_BILDER.ring } } : {}),
     name: bossAnzeigename(boss.name, boss.stufe),
     emoji: bossEmoji(boss.name),
-    bild: bossSvg(boss.name, boss.stufe),
+    bild: mitBildadresse(bossSvg(boss.name, boss.stufe), BOSS_REAKTIONS_PFAD),
     stufe: boss.stufe,
     woche: boss.woche + 1,
     aktiv: laeuft && trifftBoss(boss, tag, woche),
@@ -174,7 +178,7 @@ function minispielJson(db: Db, s: Parameters<typeof minispielFuerApp>[1], tag: s
     }
     return { ...sp, figur };
   });
-  return { ...m, bombe: { ...m.bombe, spieler, figuren } };
+  return { ...m, bombe: { ...m.bombe, spieler, figuren, kulisse: FIGUREN_MEDIEN_PFAD + DUELL_BILDER.ring } };
 }
 
 function ich(db: Db, nutzerId: number, telegramId: number) {

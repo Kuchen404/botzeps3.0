@@ -4,6 +4,7 @@ import {ATLAS_DATEIEN} from '../dist/figuren/atlanten.js';
 import {LAUF_ATLANTEN} from '../dist/figuren/lauf-atlanten.js';
 import {DUELL_BILDER} from '../dist/figuren/duell-medien.js';
 import {figurMedium} from '../dist/figuren/arcade.js';
+import {mitBuehne} from './buehne/teile.mjs';
 const nummern=[0,3,7,9,10];
 const medien=Object.fromEntries([...nummern.map(n=>ATLAS_DATEIEN[n]),...nummern.map(n=>LAUF_ATLANTEN[n]),...Object.values(DUELL_BILDER)].map(datei=>[datei,'data:image/png;base64,'+figurMedium(datei).toString('base64')]));
 const figuren=Object.fromEntries(nummern.map(n=>[n,Object.assign({laufen:figurLaufSvg(n,'dvlauf'+n)},Object.fromEntries(['bereit','schlag','jubel','ko','ziehen','klettern'].map(p=>[p,figurSvg(FIGUREN[n],p,{id:'dv'+n+p})])))]));
@@ -38,4 +39,4 @@ function render(){
  document.getElementById('demo').replaceChildren(window.MINISPIEL_SZENEN.duell(a));
 }
 document.getElementById('szenario').addEventListener('change',render);render();</script></html>`;
-new Function(html.match(/<script>([\s\S]*)<\/script>/)[1]);const target=process.argv[2]||'duell-vorschau.html';writeFileSync(target,html);console.log(target);
+new Function(html.match(/<script>([\s\S]*)<\/script>/)[1]);const target=process.argv[2]||'duell-vorschau.html';writeFileSync(target,mitBuehne(html));console.log(target);

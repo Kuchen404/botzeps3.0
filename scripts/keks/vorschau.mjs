@@ -10,7 +10,7 @@ import { mitMuetze } from "../../dist/figuren/weihnachtsmuetze.js";
 
 const lies = (p) => readFileSync(new URL("../../src/miniapp/" + p, import.meta.url), "utf8");
 const app = lies("app.html");
-const css = app.slice(app.indexOf("<style>") + 7, app.indexOf("</style>")).replace("/* {{MINISPIEL_STILE}} */", "") + lies("spiele/bosskampf.css") + lies("spiele/kekskampf.css");
+const css = app.slice(app.indexOf("<style>") + 7, app.indexOf("</style>")) + lies("spiele/bosskampf.css") + lies("spiele/kekskampf.css");
 const helfer = app.slice(app.indexOf("function el("), app.indexOf("function zeile("));
 const kampf = app.slice(app.indexOf("var bossGezeigt"), app.indexOf("/** Mount Botzeps")) + lies("spiele/bosskampf.js") + lies("spiele/kekskampf.js");
 const nummern = [0, 1, 2, 3, 4, 5, 7, 9];

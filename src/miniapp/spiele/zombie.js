@@ -310,6 +310,7 @@ window.MINISPIEL_SZENEN.zombie = function (a) {
   else endstand(false, false);
   zombieDarstellung = function () { if (root.isConnected) { lauf++; reinigen(); endstand(false, true); } };
   zombieBilder(a).then(function () { if (root.isConnected) { medien(); if (root.getAttribute('data-zombiephase') === 'ende') zeichne(aktuell, true); } });
+  spielBuehne.spiegle('zombie', arena, a, zombieRegie);
   var anfang = lauf; requestAnimationFrame(function () {
     if (!root.isConnected || lauf !== anfang) return;
     if (!bewegung() || document.hidden) { endstand(true, true); return; }

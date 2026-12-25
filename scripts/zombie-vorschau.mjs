@@ -4,6 +4,7 @@ import {ZOMBIE_ANGRIFFE} from '../dist/figuren/zombie-angriffe.js';
 import {ZOMBIE_BILDER} from '../dist/figuren/zombie-medien.js';
 import {ATLAS_DATEIEN} from '../dist/figuren/atlanten.js';
 import {figurMedium} from '../dist/figuren/arcade.js';
+import {mitBuehne} from './buehne/teile.mjs';
 
 const nummern=Array.from({length:12},(_,i)=>i);
 const medien=Object.fromEntries([...nummern.map(nr=>ATLAS_DATEIEN[nr]),...Object.values(ZOMBIE_BILDER),...Object.values(ZOMBIE_ANGRIFFE)].map(datei=>[datei,'data:image/png;base64,'+figurMedium(datei).toString('base64')]));
@@ -53,4 +54,4 @@ function render(){
 }
 document.getElementById('szenario').addEventListener('change',render);render();</script></html>`;
 new Function(html.match(/<script>([\s\S]*)<\/script>/)[1]);
-const target=process.argv[2]||'zombie-vorschau.html';writeFileSync(target,html);console.log(target);
+const target=process.argv[2]||'zombie-vorschau.html';writeFileSync(target,mitBuehne(html));console.log(target);

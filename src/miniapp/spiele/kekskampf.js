@@ -546,5 +546,5 @@ var keksBuehne = (function () {
     return api;
   }
   function moeglich() { try { return !!document.createElement("canvas").getContext("webgl2"); } catch (_) { return false; } }
-  return { baue: baue, moeglich: moeglich, scherbe: scherbe, anzahlScherben: SCHERBEN.length };
+  return { baue: baue, moeglich: moeglich, effektBilder: effektBilder, Feder: Feder, scherbe: scherbe, anzahlScherben: SCHERBEN.length };
 })();

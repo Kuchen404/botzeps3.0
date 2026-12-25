@@ -4,6 +4,7 @@ import {ATLAS_DATEIEN} from '../dist/figuren/atlanten.js';
 import {figurMedium} from '../dist/figuren/arcade.js';
 
 import {TAUZIEHEN_ARENA} from '../dist/figuren/tauziehen-medien.js';
+import {mitBuehne} from './buehne/teile.mjs';
 const nummern=FIGUREN.map((_,i)=>i);
 const medien=Object.fromEntries(nummern.map(nr=>[ATLAS_DATEIEN[nr],'data:image/png;base64,'+figurMedium(ATLAS_DATEIEN[nr]).toString('base64')]));
 const figuren=Object.fromEntries(nummern.map(nr=>[nr,Object.fromEntries(['bereit','ziehen','ko','jubel'].map(p=>[p,figurSvg(FIGUREN[nr],p,{id:`tv${nr}${p}`})]))]));
@@ -44,4 +45,4 @@ function render(){
 }
 document.getElementById('szenario').addEventListener('change',render);const direkt=new URLSearchParams(location.search).get('szene');if([...document.getElementById('szenario').options].some(o=>o.value===direkt))document.getElementById('szenario').value=direkt;render();</script></html>`;
 new Function(html.match(/<script>([\s\S]*)<\/script>/)[1]);
-const target=process.argv[2]||'tauziehen-vorschau.html';writeFileSync(target,html);console.log(target);
+const target=process.argv[2]||'tauziehen-vorschau.html';writeFileSync(target,mitBuehne(html));console.log(target);

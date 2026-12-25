@@ -241,6 +241,7 @@ function bombenSzene(b, abgeschlossen) {
   }
   skip.onclick = abbrechen; replay.onclick = function () { spiele(0, true); };
   endstand(false);
+  if (b.kulisse) spielBuehne.spiegle("bombe", buehne, b, bombenRegie);
   requestAnimationFrame(function () {
     if (!szene.isConnected) return;
     var ab = bombenFortsetzung(vorher && vorher.signaturen, signaturen);

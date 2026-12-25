@@ -249,6 +249,7 @@ window.MINISPIEL_SZENEN.duell = function (a) {
   else endstand(false);
   duellDarstellung = function () { if (root.isConnected) endstand(false); }; duellBilder(a).then(function () { if (root.isConnected) { medien(); if (root.getAttribute('data-duellphase') === 'ende') zeichne(aktuell, wahl, true); } });
   var anfang = lauf;
+  spielBuehne.spiegle('duell', arena, a, duellRegie);
   requestAnimationFrame(function () {
     if (!root.isConnected || lauf !== anfang) return;
     if (!bewegung() || document.hidden) { endstand(true); return; }

@@ -1,25 +1,26 @@
 import { createHash, randomBytes } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { webhookCallback, type Bot } from "grammy";
 import type { Db } from "./db/index.js";
 import { pruefeInitData } from "./miniapp/auth.js";
 import { type Gruppenpost, type Gruppensenden, bearbeiteApi } from "./miniapp/api.js";
+import { PAKETE, SPIELCODE_PFAD, paketMedium } from "./miniapp/pakete.js";
 import { log } from "./log.js";
+import { sendeMedium } from "./medien.js";
+import { arcadeMedium } from "./boss/arcade.js";
 import { BOSS_REAKTIONS_PFAD, bossReaktionsMedium } from "./boss/reaktionen.js";
 import { keksMedium } from "./boss/keks-medien.js";
+import { KEKS_PIXI } from "./boss/keks-pixi.js";
 import { FIGUREN_MEDIEN_PFAD, figurMedium } from "./figuren/arcade.js";
 
 export const WEBHOOK_PFAD = "/telegram";
 export const MINIAPP_PFAD = "/app";
 
-const SPIELE = new URL("./miniapp/spiele/", import.meta.url);
-const dateien = readdirSync(SPIELE).sort();
-const skripte = ["runtime.js", ...dateien.filter((f) => f.endsWith(".js") && f !== "runtime.js")];
 const VORLAGE = readFileSync(new URL("./miniapp/app.html", import.meta.url), "utf8")
-  .replace("/* {{MINISPIEL_STILE}} */", () => dateien.filter((f) => f.endsWith(".css")).map((f) => readFileSync(new URL(f, SPIELE), "utf8")).join("\n"))
-  .replace("/* {{MINISPIEL_SKRIPTE}} */", () => skripte.map((f) => readFileSync(new URL(f, SPIELE), "utf8")).join("\n"));
+  .replace("{{PIXI}}", BOSS_REAKTIONS_PFAD + KEKS_PIXI)
+  .replace('"{{PAKETE}}"', () => JSON.stringify(PAKETE));
 /**
  * Fingerabdruck der ausgelieferten Seite. Jede API-Antwort trägt ihn im Kopf; eine noch offene Mini App
  * mit altem Stand (Telegram hält minimierte Apps am Leben) merkt so nach einem Deploy, dass sie neu laden muss.
@@ -53,9 +54,14 @@ function json(res: ServerResponse, status: number, daten: unknown, req?: Incomin
   res.end(text);
 }
 
-function seite(res: ServerResponse): void {
+function seite(req: IncomingMessage, res: ServerResponse): void {
   const nonce = randomBytes(16).toString("base64");
+  // Der Nonce ist bei jedem Aufruf neu, deshalb wird die Seite frisch gepackt und nicht zwischengespeichert.
+  const packen = /\bgzip\b/.test(String(req.headers["accept-encoding"] ?? ""));
+  const html = SEITE.replaceAll("{{NONCE}}", nonce);
   res.writeHead(200, {
+    ...(packen ? { "content-encoding": "gzip" } : {}),
+    vary: "accept-encoding",
     "content-type": "text/html; charset=utf-8",
     "cache-control": "no-store",
     "x-content-type-options": "nosniff",
@@ -71,7 +77,7 @@ function seite(res: ServerResponse): void {
       "form-action 'none'",
     ].join("; "),
   });
-  res.end(SEITE.replace("{{NONCE}}", nonce));
+  res.end(packen ? gzipSync(html) : html);
 }
 
 async function leseBody(req: IncomingMessage): Promise<unknown> {
@@ -103,6 +109,17 @@ async function api(req: IncomingMessage, res: ServerResponse, pfad: string, m: M
   json(res, antwort.status, antwort.json, req);
 }
 
+function findeMedium(ordner: string, datei: string): { inhalt: Buffer; typ: string } | null {
+  if (ordner === SPIELCODE_PFAD) {
+    const inhalt = paketMedium(datei);
+    return inhalt && { inhalt, typ: "text/javascript; charset=utf-8" };
+  }
+  const keks = ordner === BOSS_REAKTIONS_PFAD ? keksMedium(datei) : null;
+  if (keks) return keks;
+  const inhalt = ordner === BOSS_REAKTIONS_PFAD ? (arcadeMedium(datei) ?? bossReaktionsMedium(datei)) : figurMedium(datei);
+  return inhalt && { inhalt, typ: "image/png" };
+}
+
 /** HTTP-Server für Docker-Healthcheck, Telegram-Webhook und die Mini App. */
 export function erstelleServer(optionen: { bot?: Bot; webhookSecret?: string; miniApp?: MiniAppOptionen }): Server {
   const webhook = optionen.bot
@@ -120,39 +137,15 @@ export function erstelleServer(optionen: { bot?: Bot; webhookSecret?: string; mi
       return;
     }
     if (optionen.miniApp && req.method === "GET" && (pfad === MINIAPP_PFAD || pfad === `${MINIAPP_PFAD}/`)) {
-      seite(res);
+      seite(req, res);
       return;
     }
-    const keks = optionen.miniApp && req.method === "GET" && pfad.startsWith(BOSS_REAKTIONS_PFAD) ? keksMedium(pfad.slice(BOSS_REAKTIONS_PFAD.length)) : null;
-    if (keks) {
-      const kopf: Record<string, string> = { "content-type": keks.typ, "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff", vary: "accept-encoding" };
-      const packen = keks.typ.startsWith("text/") && /\bgzip\b/.test(String(req.headers["accept-encoding"] ?? ""));
-      const inhalt = packen ? gzipSync(keks.inhalt) : keks.inhalt;
-      res.writeHead(200, { ...kopf, ...(packen ? { "content-encoding": "gzip" } : {}), "content-length": inhalt.length });
-      res.end(inhalt);
-      return;
-    }
-    if (optionen.miniApp && pfad.startsWith(BOSS_REAKTIONS_PFAD)) {
-      const bild = req.method === "GET" ? bossReaktionsMedium(pfad.slice(BOSS_REAKTIONS_PFAD.length)) : null;
-      if (!bild) { res.writeHead(404).end(); return; }
-      res.writeHead(200, { "content-type": "image/png", "content-length": bild.length,
-        "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" });
-      res.end(bild); return;
-    }
-    if (optionen.miniApp && pfad.startsWith(FIGUREN_MEDIEN_PFAD)) {
-      // Öffentlich ohne Anmeldung (Bilder lädt der Browser ohne unseren Header), nur GET
-      const bild = req.method === "GET" ? figurMedium(pfad.slice(FIGUREN_MEDIEN_PFAD.length)) : null;
-      if (!bild) {
-        res.writeHead(404).end();
-        return;
-      }
-      res.writeHead(200, {
-        "content-type": "image/png",
-        "content-length": bild.length,
-        "cache-control": "public, max-age=31536000, immutable",
-        "x-content-type-options": "nosniff",
-      });
-      res.end(bild);
+    // Bilder und Spielcode: öffentlich ohne Anmeldung (der Browser lädt sie ohne unseren Header), nur GET und nur bekannte Dateien
+    const ordner = optionen.miniApp ? [BOSS_REAKTIONS_PFAD, FIGUREN_MEDIEN_PFAD, SPIELCODE_PFAD].find((o) => pfad.startsWith(o)) : undefined;
+    if (ordner) {
+      const datei = pfad.slice(ordner.length), medium = req.method === "GET" ? findeMedium(ordner, datei) : null;
+      if (medium) sendeMedium(req, res, datei, medium.typ, medium.inhalt);
+      else res.writeHead(404).end();
       return;
     }
     if (optionen.miniApp && pfad.startsWith("/api/")) {
