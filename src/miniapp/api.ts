@@ -36,6 +36,7 @@ import { ZOMBIE_BILDER } from "../figuren/zombie-medien.js";
 import { DUELL_BILDER } from "../figuren/duell-medien.js";
 import { TAUZIEHEN_ARENA } from "../figuren/tauziehen-medien.js";
 import { TRESOR_BILDER } from "../figuren/tresor-medien.js";
+import { JAGD_BILDER, JAGD_TEILE } from "../figuren/jagd-medien.js";
 import { JAGD_KULISSE } from "../figuren/lauf-atlanten.js";
 import { FIGUREN_MEDIEN_PFAD } from "../figuren/arcade.js";
 import { FIGUREN, type Pose, figurKletterSvg, figurLaufSvg, figurSvg } from "../figuren/figuren.js";
@@ -165,7 +166,7 @@ function minispielJson(db: Db, s: Parameters<typeof minispielFuerApp>[1], tag: s
     if (a.art === "duell") return { ...m, animation: { ...a, spieler, figuren, duellBilder: Object.fromEntries(Object.entries(DUELL_BILDER).map(([k, v]) => [k, "/api/figurbild/" + v])) } };
     if (a.art === "tauziehen") return { ...m, animation: { ...a, spieler, figuren, tauziehenArena: "/api/figurbild/" + TAUZIEHEN_ARENA } };
     if (a.art === "tresor") return { ...m, animation: { ...a, spieler, figuren, tresorBilder: Object.fromEntries(Object.entries(TRESOR_BILDER).map(([k, v]) => [k, "/api/figurbild/" + v])) } };
-    return { ...m, animation: { ...a, spieler, figuren, ...(a.art === "gipfel" ? { bergBilder: Object.fromEntries(Object.entries(BERG_BILDER).map(([art,datei]) => [art,"/api/figurbild/"+datei])) } : {}), ...(a.art === "kopfgeld" ? { kulisse: "/api/figurbild/" + JAGD_KULISSE } : {}) } };
+    return { ...m, animation: { ...a, spieler, figuren, ...(a.art === "gipfel" ? { bergBilder: Object.fromEntries(Object.entries(BERG_BILDER).map(([art,datei]) => [art,"/api/figurbild/"+datei])) } : {}), ...(a.art === "kopfgeld" ? { kulisse: "/api/figurbild/" + JAGD_KULISSE, jagdBilder: Object.fromEntries(Object.entries(JAGD_BILDER).map(([k, v]) => [k, "/api/figurbild/" + v])), jagdTeile: JAGD_TEILE } : {}) } };
   }
   const vergeben = figurenDerSeason(db, s.id);
   const figuren: Record<number, Partial<Record<Pose, string>>> = {};

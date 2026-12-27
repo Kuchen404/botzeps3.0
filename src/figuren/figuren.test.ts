@@ -1,8 +1,10 @@
+import { statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FIGUREN, figurSvg, figurLaufSvg, figurKletterSvg } from "./figuren.js";
 import { createHash } from "node:crypto";
 import { ATLAS_DATEIEN } from "./atlanten.js";
 import { BERG_ATLANTEN, BERG_BILDER } from "./berg-atlanten.js";
+import { JAGD_BILDER, JAGD_TEILE } from "./jagd-medien.js";
 import { LAUF_ATLANTEN, JAGD_KULISSE } from "./lauf-atlanten.js";
 import { figurMedium } from "./arcade.js";
 import { Resvg } from "@resvg/resvg-js";
@@ -45,6 +47,17 @@ describe("Spielerfiguren", () => {
     }
     expect(figurLaufSvg(-1,"unbekannt")).toBeNull();expect(figurLaufSvg(12,"unbekannt")).toBeNull();
     expect(figurMedium(JAGD_KULISSE)!.length).toBeLessThan(150*1024);
+  });
+
+  it("liefert die gebackenen Kopfgeld-Bilder mit Inhalts-Hash, Handy-Größe und Atlas-Ausschnitten im Bild", () => {
+    for (const [name, datei] of Object.entries(JAGD_BILDER)) {
+      const png = figurMedium(datei)!;
+      expect(datei).toBe(`jagd-${name}-${createHash("sha256").update(png).digest("hex").slice(0, 12)}.png`);
+      expect(statSync(new URL(`./medien/${datei.replace(".png", ".webp")}`, import.meta.url)).size, name).toBeLessThan(230 * 1024);
+    }
+    const teile = figurMedium(JAGD_BILDER.teile)!, breite = teile.readUInt32BE(16), hoehe = teile.readUInt32BE(20);
+    for (const [name, [x, y, b, h]] of Object.entries(JAGD_TEILE)) expect(x >= 0 && y >= 0 && x + b <= breite && y + h <= hoehe, name).toBe(true);
+    expect(figurMedium("jagd-karte-000000000000.png")).toBeNull();
   });
 
   it("jede Bergfigur hat vier transparente Kletterphasen mit festen Medien und Größenlimit", () => {
