@@ -5,6 +5,7 @@ import { tresorMedium } from "./tresor-medien.js";
 import { ATLAS_DATEIEN } from "./atlanten.js";
 import { LAUF_ATLANTEN, JAGD_KULISSE } from "./lauf-atlanten.js";
 import { BERG_ATLANTEN, BERG_BILDER } from "./berg-atlanten.js";
+import { jagdMedium } from "./jagd-medien.js";
 import { TAUZIEHEN_ARENA } from "./tauziehen-medien.js";
 import type { Pose } from "./figuren.js";
 
@@ -21,6 +22,8 @@ export function figurMedium(datei: string): Buffer | null {
   if (duell) return duell;
   const tresor = tresorMedium(datei);
   if (tresor) return tresor;
+  const jagd = jagdMedium(datei);
+  if (jagd) return jagd;
   if (!ATLAS_DATEIEN.includes(datei) && !LAUF_ATLANTEN.includes(datei) && datei !== JAGD_KULISSE && datei !== TAUZIEHEN_ARENA && !BERG_ATLANTEN.includes(datei) && !(Object.values(BERG_BILDER) as readonly string[]).includes(datei)) return null;
   let bild = cache.get(datei);
   if (!bild) {

@@ -31,8 +31,10 @@
 /* Tresor: Raum und Safe bleiben HTML (die Tür dreht sich in 3D), die Leinwand liegt mit Figuren und Licht davor. */
 .tr-arena.bu-an > .bu-leinwand { z-index: 4; }
 .bu-an .tr-akteur::before, .bu-an .tr-funke, .bu-an .tr-klick { visibility: hidden; }
-/* Kopfgeld: Die Karte malt die Bühne, START und VERSTECK bleiben Text. */
-.bu-an > .kg-dekor > svg, .bu-an .kg-akteur::before, .bu-an .kg-kino-person::before, .bu-an .kg-kino::before, .bu-an .kg-kino-kulisse, .bu-an .kg-tempostrich, .bu-an .kg-trittstaub, .bu-an .kg-muenze { visibility: hidden; }
+/* Kopfgeld: Karte und Lasso malt die Bühne, Steckbrief, Käfig und Schilder bleiben HTML. */
+.bu-an .kg-portraet > .ms-avatar > svg { visibility: visible; }
+.bu-an .kg-portraet > .ms-avatar-ersatz { color: #fff !important; background: radial-gradient(circle closest-side at 50% 60%, var(--ms-avatar-farbe, #42658c) 0 95%, transparent 100%) !important; }
+.bu-an > .kg-dekor > .kg-karte, .bu-an .kg-kino-lasso, .bu-an .kg-akteur::before, .bu-an .kg-kino-person::before, .bu-an .kg-kino::before, .bu-an .kg-kino-kulisse, .bu-an .kg-tempostrich, .bu-an .kg-trittstaub, .bu-an .kg-muenze { visibility: hidden; }
 .kg-arena.bu-an > .kg-kino { background: none; }
 /* Tauziehen: Das Seil bleibt die berechnete Kurve, die Körper verformt die Bühne mit denselben Werten. */
 .bu-an > .tz-kulisse, .bu-an > .tz-licht, .bu-an .tz-koerper, .bu-an .tz-staub, .bu-an .tz-spur, .bu-an .tz-spritzer, .bu-an .tz-welle { visibility: hidden; }

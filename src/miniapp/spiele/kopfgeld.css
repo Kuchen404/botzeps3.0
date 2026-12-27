@@ -12,14 +12,7 @@
 .kg-rolle{font-size:9px;font-weight:700;line-height:16px;white-space:nowrap;background:#fff1cbd9;border-radius:4px}
 .kg-akteur[data-ich="true"] .kg-name{color:#633a0a;text-decoration:underline;text-decoration-color:#c28226;text-underline-offset:3px}
 .kg-held{top:100px}.kg-gruppe{top:120px;width:80px}.kg-gruppe .kg-koerper{height:120px}.kg-gruppe::before{top:110px}.kg-solo{top:90px}
-.kg-effekt,.kg-halteseil{position:absolute;pointer-events:none;z-index:4}
-.kg-poster{top:12px;left:calc(50% - 86px);width:172px;padding:12px 10px 10px;text-align:center;background:#fff0bf;border:2px solid #76502c;box-shadow:4px 5px 0 #6e442866;z-index:8}
-.kg-poster::before{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:#5d3924;top:-4px;left:calc(50% - 4px)}
-.kg-wanted{display:block;font:900 25px/1.3 Georgia,serif;letter-spacing:.1em;border-bottom:2px solid #76502c}
-.ms-kopfgeld .kg-poster>.ms-avatar,.ms-kopfgeld .kg-poster>.ms-avatar svg{width:72px;height:108px;margin:3px auto;animation:none}
-.kg-poster-name,.kg-poster-last,.kg-poster-klein{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kg-poster-name{font-size:15px}.kg-poster-last{font-size:11px;margin:3px 0}.kg-poster-klein{font-size:8px;letter-spacing:.05em;margin-top:6px}
-.kg-lasso,.kg-halteseil{top:151px;width:50px;height:65px;border:3px solid #995725;border-radius:50%;box-shadow:0 0 0 1px #ffe6a2,inset 0 0 0 1px #ffe6a2;transform:translateX(-50%) rotate(-12deg)}
-.kg-lasso::after,.kg-halteseil::after{content:"";position:absolute;top:51px;left:30px;width:40px;height:3px;background:#995725;transform:rotate(20deg);transform-origin:left}
+.kg-effekt{position:absolute;pointer-events:none;z-index:4}
 .kg-banner,.kg-ergebnis{top:14px;left:8%;width:84%;text-align:center;font:900 15px/1.35 Georgia,serif;letter-spacing:.04em;padding:9px 6px;color:#fff1c5;background:#513020;border:2px solid #38251c;box-shadow:2px 3px 0 #73462540;transform:rotate(-2deg)}
 .kg-ergebnis{background:#ffe09b;color:#503021;border:3px double #85502b}.kg-plus{bottom:9px;left:0;width:100%;text-align:center;font-size:11px;font-weight:800}.kg-muenze{top:25px;width:14px;height:14px;border:1px solid #966219;border-radius:50%;background:#ffd66b;color:#9b5a16;text-align:center;line-height:12px;font-size:10px}.kg-staub{top:244px;width:16px;height:10px;background:#bd8d53;border-radius:50%;z-index:1}
 .kg-stand{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-top:2px solid #8d6139;border-bottom:1px solid #d4ad73;background:#f4dba7;font-size:11px;font-weight:800;min-width:0}.kg-zielwert{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kg-jagdwert{flex-shrink:0;font-size:10px}
@@ -28,14 +21,14 @@
 .ms-kopfgeld .kg-person>.ms-avatar,.ms-kopfgeld .kg-person>.ms-avatar svg{width:44px;height:66px;margin:0 auto;animation:none}
 .kg-roster-name,.kg-roster-last,.kg-badge{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kg-roster-name{font-size:10px;font-weight:800;margin-top:4px;line-height:16px}.kg-roster-last{font-size:13px;font-weight:900;font-variant-numeric:tabular-nums}.kg-badge{font-size:9px;color:#795532;line-height:18px}.kg-vorn .kg-badge{color:#49632d;font-weight:800}.kg-balken{position:relative;height:5px;margin-top:4px;background:#ead9b9;border-radius:3px}.kg-balken i{position:absolute;left:0;height:5px;background:#ac7d3e;border-radius:3px}.kg-vorn .kg-balken i{background:#84994a}.kg-balken b{position:absolute;top:-2px;width:2px;height:9px;background:#6b3526;transform:translateX(-1px)}
 .ms-kopfgeld>.ms-zeit{padding:4px 12px;margin:0;color:#80603d;font-size:10px}.ms-kopfgeld>.ms-steuerung{padding:7px 10px;margin:0;gap:6px}.ms-kopfgeld>.ms-steuerung .knopf{color:#56351f;background:#f4dfb5;font-size:11px;min-height:40px}.ms-kopfgeld .kg-hinweis{font-size:10px;line-height:1.5;color:#785538;padding:8px 12px 11px;margin:0;border-top:1px solid #dfbf8c}.kg-leer{font-size:12px;padding:6px;color:#785538}
-@media(max-width:350px){.kg-akteur{width:84px}.kg-koerper{height:126px}.kg-akteur::before{top:116px}.kg-jaeger{top:125px}.kg-gruppe{width:68px}.kg-gruppe .kg-koerper{height:102px}.kg-gruppe::before{top:94px}.kg-gruppe .kg-name{font-size:10px}.kg-rolle{font-size:8px}.kg-banner,.kg-ergebnis{font-size:12px}.kg-stand{padding:10px 7px;gap:4px}.kg-jagdwert{font-size:9px}.kg-halteseil{top:140px}}
+@media(max-width:350px){.kg-akteur{width:84px}.kg-koerper{height:126px}.kg-akteur::before{top:116px}.kg-jaeger{top:125px}.kg-gruppe{width:68px}.kg-gruppe .kg-koerper{height:102px}.kg-gruppe::before{top:94px}.kg-gruppe .kg-name{font-size:10px}.kg-rolle{font-size:8px}.kg-banner,.kg-ergebnis{font-size:12px}.kg-stand{padding:10px 7px;gap:4px}.kg-jagdwert{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.ms-kopfgeld *{animation:none!important;transition:none!important}}
 
 .ms-kopfgeld .kg-person>.ms-avatar-ersatz{font-size:14px;background:radial-gradient(circle closest-side at 50% 60%,var(--ms-avatar-farbe,#42658c) 0 95%,transparent 100%)}
 /* Übersicht der ganzen Strecke: alle Läufer bleiben auf demselben Wüstenpfad. */
 .ms-kopfgeld .kg-arena{height:420px;background:linear-gradient(#efba78,#e7b77a 55%,#dda96a)}
 .kg-start,.kg-versteck{position:absolute;font:900 9px/1 Georgia,serif;color:#694528;letter-spacing:.06em;background:#f7dba1;border:1px solid #9b6c3e;padding:4px 5px;transform:rotate(-3deg)}
-.kg-start{left:2%;top:23%}.kg-versteck{left:30%;bottom:1.5%}
+.kg-start{left:1.5%;top:37%}.kg-versteck{left:1%;top:75.8%;padding:3px 4px;font-size:7px}
 .ms-kopfgeld .kg-route{width:38px;transform:translate(-50%,calc(-100% + 16px));z-index:2}
 .ms-kopfgeld .kg-route .kg-koerper{height:57px}
 .ms-kopfgeld .kg-route::before{top:auto;bottom:16px;height:6px;left:16%;width:68%}
@@ -48,10 +41,6 @@
 .ms-kopfgeld[data-feld="gross"] .kg-route{width:19px;transform:translate(-50%,-100%)}.ms-kopfgeld[data-feld="gross"] .kg-route .kg-koerper{height:28px}.ms-kopfgeld[data-feld="gross"] .kg-route::before{bottom:0;height:4px}.ms-kopfgeld[data-feld="gross"] .kg-route .kg-name{display:none}.ms-kopfgeld[data-feld="gross"] .kg-route[data-ich="true"] .kg-name,.ms-kopfgeld[data-feld="gross"] .kg-gejagter .kg-name{display:block;position:absolute;left:50%;transform:translateX(-50%);width:48px;font-size:8px;line-height:12px}
 .ms-kopfgeld .kg-route>.kg-koerper>.ms-avatar-ersatz{font-size:13px;background:radial-gradient(circle closest-side at 50% 60%,var(--ms-avatar-farbe,#42658c) 0 95%,transparent 100%)}
 .ms-kopfgeld[data-feld="gross"] .kg-route>.kg-koerper>.ms-avatar-ersatz{font-size:8px}
-.ms-kopfgeld .kg-lasso,.ms-kopfgeld .kg-halteseil{width:28px;height:36px}.ms-kopfgeld .kg-halteseil{transform:translate(-50%,-40px) rotate(-12deg)}.ms-kopfgeld .kg-lasso::after,.ms-kopfgeld .kg-halteseil::after{top:27px;left:19px;width:22px;height:2px}
-.ms-kopfgeld .kg-poster{top:8px;left:calc(50% - 120px);width:240px;display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:8px;padding:5px 10px}
-.ms-kopfgeld .kg-poster>.ms-avatar,.ms-kopfgeld .kg-poster>.ms-avatar svg{width:36px;height:54px;grid-column:1;grid-row:1 / 5;margin:0}
-.ms-kopfgeld .kg-wanted{grid-column:2;font-size:18px}.ms-kopfgeld .kg-poster-name{grid-column:2;font-size:12px}.ms-kopfgeld .kg-poster-last{grid-column:2;font-size:9px;margin:0}.ms-kopfgeld .kg-poster-klein{grid-column:2;font-size:6px;margin:0}
 .kg-trittstaub{position:absolute;bottom:16px;left:20%;width:13px;height:7px;border-radius:50%;background:#b18349;pointer-events:none;z-index:-1;box-shadow:-7px 2px 0 -1px #c4985b}
 .ms-kopfgeld[data-kino="true"] .kg-dekor,.ms-kopfgeld[data-kino="true"] .kg-buehne{transform:translateY(194px) scale(.52);transform-origin:50% 0}
 .kg-kino{position:absolute;inset:0 0 auto;height:194px;overflow:hidden;border-bottom:3px solid #69452b;background:radial-gradient(ellipse at 70% 30%,#ffedbc,transparent 65%),linear-gradient(#eab06a 0%,#f8d797 73%,#bb874d 74%,#e3b371 100%);isolation:isolate;z-index:10;pointer-events:none}
@@ -64,15 +53,46 @@
 .kg-kino-ruf{position:absolute;top:3px;right:3px;font:900 28px/1 Georgia,serif;color:#a83c20;text-shadow:1px 1px #ffe9b1,-1px -1px #ffe9b1;z-index:7}
 .kg-tempostrich{position:absolute;width:55px;height:2px;border-radius:2px;background:#fff0bc;z-index:1}
 /* Gezeichnete Laufphasen und eine ruhige filmische Einhol-Szene. */
-.ms-kopfgeld .kg-kino{height:222px;border-bottom:2px solid #6d4728;background:#de9d57}
-.ms-kopfgeld[data-kino="true"] .kg-dekor,.ms-kopfgeld[data-kino="true"] .kg-buehne{transform:translateY(226px) scale(.45)}
+.ms-kopfgeld .kg-kino{height:250px;border-bottom:2px solid #6d4728;background:#de9d57}
+.ms-kopfgeld[data-kino="true"] .kg-dekor,.ms-kopfgeld[data-kino="true"] .kg-buehne{transform:translateY(254px) scale(.385)}
 .kg-kino-kulisse{position:absolute;inset:0 auto 0 0;width:112%;height:100%;object-fit:cover;object-position:center 70%;z-index:0}
 .ms-kopfgeld .kg-kino::before{inset:0;background:linear-gradient(#3b211733,transparent 30%,transparent 70%,#4a2c2340);transform:none;z-index:1}
 .ms-kopfgeld .kg-kino-titel{top:9px;left:10px;width:auto;max-width:80%;padding:4px 8px;border-radius:4px;background:#38251cdd;color:#fff2cf;font-family:inherit;font-weight:800;font-size:11px;line-height:1.3;letter-spacing:.01em;text-shadow:none}
-.ms-kopfgeld .kg-kino-person{top:30px;width:100px}.ms-kopfgeld .kg-kino-person .kg-koerper{height:150px}
+.ms-kopfgeld .kg-kino-person{top:58px;width:100px}.ms-kopfgeld .kg-kino-person .kg-koerper{height:150px}
 .ms-kopfgeld .kg-kino-name{margin:0 auto;background:#fff0cfdb;color:#4c2b18;font-size:10px;box-shadow:0 1px 2px #4c2b1840}
 .ms-kopfgeld .kg-kino-unten{font-size:9px;font-weight:600;background:#3d281ddd;padding:4px 8px}
 .ms-kopfgeld .kg-kino-ruf{top:6px;right:8px;font-size:23px}
 .ms-kopfgeld .kg-tempostrich{opacity:.35;background:#ffe3a1}
 
 .ms-kopfgeld .bz-lauf-figur{overflow:hidden}.ms-kopfgeld .bz-lauf-spiegel{transform-box:view-box;transform-origin:0 0}
+
+/* Gerechnete Wüstenkarte (scripts/kopfgeld) unter den Läufern, mit und ohne WebGL dieselbe. */
+.kg-karte{position:absolute;inset:0;width:100%;height:100%}
+/* Steckbrief an der Saloonwand */
+.kg-wand{position:absolute;pointer-events:none;inset:0;z-index:12;overflow:hidden;background:#6b3524;transform-origin:16% 21%}
+.kg-wandbild{position:absolute;inset:-10px}.kg-wandbild>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.kg-wandstaub{position:absolute;width:46px;height:38px;border-radius:50%;background:radial-gradient(#f0d6a4cc,#d9ad7000 70%);opacity:0}
+.kg-poster{position:absolute;left:50%;top:50%;width:min(248px,78%);opacity:0;transform:translate(-50%,-50%);color:#3a2015;text-align:center;filter:drop-shadow(5px 9px 5px #1a0712a6)}
+.kg-papier{padding:16px 16px 18px;transform-origin:50% 6%;background:radial-gradient(circle at 12% 90%,#a8683c88,transparent 26%),radial-gradient(circle at 92% 12%,#a8683c77,transparent 24%),radial-gradient(circle at 78% 82%,#c98f4e55,transparent 18%),radial-gradient(ellipse at 45% 42%,#fbeac0 25%,#efcf92 72%,#c98f4e 100%);
+clip-path:polygon(1% 2%,9% 0,21% 1.4%,34% .3%,47% 1.6%,61% .4%,74% 1.5%,88% 0,99% 1.8%,98.2% 12%,100% 24%,98.6% 37%,99.8% 52%,98.4% 66%,99.6% 79%,98% 90%,99% 98%,91% 99.2%,86% 96.8%,79% 99.6%,66% 98.4%,52% 100%,39% 98.6%,25% 99.8%,13% 98.2%,8% 100%,1.6% 98%,.4% 87%,2% 74%,.2% 61%,1.5% 47%,0 33%,1.8% 20%,.3% 10%)}
+.kg-wanted{display:block;font:900 clamp(35px,11.6vw,43px)/1 Rockwell,"Roboto Slab","Bookman Old Style",Georgia,serif;letter-spacing:.02em;margin-top:8px;text-shadow:1px 1px 0 #c98f4e}
+.kg-poster-klein{display:block;font:700 12px/1.2 Georgia,serif;letter-spacing:.14em;text-transform:uppercase;margin:3px 0 9px}
+.kg-portraet{position:relative;height:158px;margin:0 8px;overflow:hidden;border:3px solid #4b2a1a;outline:1px solid #4b2a1a;outline-offset:2px;background:repeating-linear-gradient(#0000 0 11px,#6b3a2226 11px 12px),radial-gradient(circle at 50% 35%,#f4dba4,#c39357)}
+.ms-kopfgeld .kg-portraet>.ms-avatar{position:absolute;left:50%;top:-14px;width:172px;height:258px;margin-left:-86px;animation:none;filter:sepia(.72) contrast(1.06) saturate(1.05)}.ms-kopfgeld .kg-portraet>.ms-avatar svg{width:100%;height:100%;animation:none}
+.ms-kopfgeld .kg-portraet>.ms-avatar-ersatz{top:-50px;font-size:46px}
+.kg-poster-name{display:block;font:900 25px/1.2 Rockwell,"Roboto Slab","Bookman Old Style",Georgia,serif;margin-top:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+.kg-poster-last{display:block;font:italic 700 12px/1.35 Georgia,serif;margin-top:2px}
+.kg-messer{position:absolute;left:50%;top:-37px;margin-left:-8px;width:60px;height:60px;transform-origin:8px 54px;filter:drop-shadow(-3px 5px 2px #1a071280)}.kg-messer svg{display:block}
+/* Nahaufnahme: Schriftzug, Lasso, Käfig */
+.kg-kino-titel[hidden]{display:none}
+.kg-wucht{position:absolute;left:50%;top:13px;z-index:12;transform:translateX(-50%) rotate(-5deg);font:italic 900 clamp(27px,9vw,36px)/1 Inter,system-ui,"Segoe UI",Roboto,sans-serif;letter-spacing:-.01em;white-space:nowrap;color:#ffd84d;-webkit-text-stroke:7px #38151c;paint-order:stroke fill;text-shadow:0 5px 0 #38151c}
+.kg-wucht-rot{color:#ff6a4d}
+.ms-kopfgeld .kg-kino-helfer{top:72px;width:82px;z-index:2}.ms-kopfgeld .kg-kino-helfer .kg-koerper{height:123px}.kg-kino-helfer .kg-kino-name{visibility:hidden}
+.kg-kino-zieht .ms-avatar{transform:scaleX(-1)}
+.kg-kino-lasso.kg-kino-zu{width:62px;height:22px}
+.kg-kaefig{--kg-stab:5px;position:absolute;width:112px;height:148px;z-index:8;transform:translate(-50%,-100%);pointer-events:none;border:2.5px solid #1d1420;border-radius:5px 5px 2px 2px;
+background:linear-gradient(#8d8794,#4c4654) 0 0/100% 13px no-repeat,linear-gradient(#6f6977,#38323f) 0 100%/100% 11px no-repeat,linear-gradient(#5f5968,#3b3543) 0 46%/100% 6px no-repeat,repeating-linear-gradient(90deg,#1d1420 0 1.5px,#a9a3b0 1.5px 3px,#5b5564 3px calc(1.5px + var(--kg-stab)),#1d1420 calc(1.5px + var(--kg-stab)) calc(3px + var(--kg-stab)),#0000 calc(3px + var(--kg-stab)) 21.4px)}
+.kg-route~.kg-kaefig{--kg-stab:1.5px;width:37px;height:56px;margin-top:-2px;border-width:1.5px;background-size:100% 5px,100% 4px,100% 2.5px,9.6px 100%;background-image:linear-gradient(#8d8794,#4c4654),linear-gradient(#6f6977,#38323f),linear-gradient(#5f5968,#3b3543),linear-gradient(90deg,#1d1420 0 1px,#a9a3b0 1px 2.5px,#1d1420 2.5px 3.5px,#0000 3.5px);background-repeat:no-repeat,no-repeat,no-repeat,repeat-x}
+.ms-kopfgeld[data-feld="mittel"] .kg-route~.kg-kaefig{width:32px;height:49px}.ms-kopfgeld[data-feld="gross"] .kg-route~.kg-kaefig{width:20px;height:31px;margin-top:0}
+.ms-kopfgeld .kg-banner,.ms-kopfgeld .kg-ergebnis{top:10px;left:12%;width:76%;padding:9px 6px 10px;border-radius:3px;font-family:Rockwell,"Roboto Slab","Bookman Old Style",Georgia,serif;font-size:14px;color:#ffe6a8;background:repeating-linear-gradient(#0000 0 8px,#2b101833 8px 9px),linear-gradient(#9a5631,#7a3d25);border:2px solid #2b1018;box-shadow:inset 0 2px 0 #d08a5280,2px 4px 0 #2b101866;text-shadow:0 1px 0 #2b1018}
+.ms-kopfgeld .kg-ergebnis{color:#ffd84d}

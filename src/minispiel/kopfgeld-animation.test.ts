@@ -42,6 +42,13 @@ describe("Kopfgeldjagd: echte Wochenlast und Wiedergabe", () => {
     const vor=api.kopfgeldLaufplan(stand(100,101,0),spieler,200);
     expect(vor.get("hunter").fortschritt).toBeGreaterThan(vor.get("ziel").fortschritt);
   });
+  it("stellt zum Start alle nebeneinander auf: fünf auf die erste Bahn, zwölf mit einer Figurenbreite Abstand", () => {
+    for (const n of [5, 12]) {
+      const plan=[...api.kopfgeldLaufplan({gejagter:"0",gejagterLast:0,lasten:{},jaeger:[]},Array.from({length:n},(_,i)=>({id:String(i)})),1).values()] as {fortschritt:number;y:number}[];
+      if(n===5) for(const p of plan) expect(p.y).toBeLessThan(35);
+      for(let i=1;i<n;i++) expect(Math.abs(plan[i]!.fortschritt-plan[i-1]!.fortschritt)).toBeGreaterThan(.03);
+    }
+  });
   it("behält auch 80 Jäger im Bild, ohne Spieler auszusortieren", () => {
     const spieler=Array.from({length:81},(_,i)=>({id:String(i)}));
     const s={gejagter:"0",gejagterLast:0,lasten:{},jaeger:[]};
