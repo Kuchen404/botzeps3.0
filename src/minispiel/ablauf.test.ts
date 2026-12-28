@@ -122,4 +122,21 @@ describe("Minispiel im Zeitplan", () => {
     ]);
     expect(minispielFuerApp(db, s, "2026-11-09", kevin)).toBeNull();
   });
+
+  it("Kopfgeld: Mini App zeigt bis zum Wochenbericht nur, wer vorn liegt, erst danach ist einer geschnappt", async () => {
+    const { db, bot, lauf } = await aufbau();
+    db.prepare("INSERT INTO minispiel (season, woche, art) VALUES (1, 3, 'kopfgeld')").run();
+    await lauf("2026-11-02T08:00:30Z");
+    const { gejagter } = JSON.parse(db.prepare("SELECT daten FROM minispiel WHERE woche = 3").pluck().get() as string) as { gejagter: string };
+    const peter = String(db.prepare("SELECT id FROM nutzer WHERE name = 'Peter'").pluck().get());
+    tag("2026-11-03");
+    await bot.handleUpdate(gejagter === peter ? befehl("/sport 5 Joggen") : befehl("/sport 5 Joggen", GRUPPE, PETER));
+    const text = (heute: string) => {
+      const m = minispielFuerApp(db, seasonNachId(db, 1)!, heute, gejagter)!;
+      return "liste" in m ? m.liste.map((x) => x.text) : [];
+    };
+    expect(text("2026-11-03")).toEqual([expect.stringMatching(/^\d+ · liegt vorn$/)]);
+    await lauf("2026-11-08T19:00:30Z");
+    expect(text("2026-11-08")).toEqual([expect.stringMatching(/^\d+ ✅ geschnappt$/)]);
+  });
 });

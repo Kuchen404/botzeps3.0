@@ -162,12 +162,13 @@ describe("Tickende Bombe", () => {
 describe("Kopfgeldjagd", () => {
   const d: DatenVon<"kopfgeld"> = { art: "kopfgeld", spieler: ["k", "p", "m"], gejagter: "k" };
 
-  it("geschnappt hat ihn, wer mehr Wochenlast hat; der Gejagte kann wieder entwischen", () => {
+  it("unter der Woche liegt man nur vorn, geschnappt wird erst am Sonntag", () => {
     const vorher = [sp("k", "Kevin", tr(0, 200)), sp("p", "Peter", tr(0, 100)), sp("m", "Max")];
     const p2 = vorher.map((s) => (s.id === "p" ? { ...s, trainings: [...s.trainings, tr(1, 150)] } : s));
-    expect(minispielNachTraining(d, vorher, p2, W, "p")).toEqual(["🎯 Peter hat Kevin geschnappt! Kopfgeld kassiert."]);
+    expect(minispielNachTraining(d, vorher, p2, W, "p")).toEqual(["🎯 Peter liegt jetzt vor Kevin! Geschnappt wird erst Sonntag."]);
+    expect(minispielLage(d, p2, W, 3)?.text).toBe("🎯 Halbzeit der Jagd: Kevin hat 200 Lastpunkte. Davor liegt gerade Peter. Geschnappt wird Sonntag.");
     const k2 = p2.map((s) => (s.id === "k" ? { ...s, trainings: [...s.trainings, tr(2, 100)] } : s));
-    expect(minispielNachTraining(d, p2, k2, W, "k")).toEqual(["🏃 Kevin entwischt Peter wieder."]);
+    expect(minispielNachTraining(d, p2, k2, W, "k")).toEqual(["🏃 Kevin schüttelt Peter wieder ab."]);
     expect(kopfgeld(d, lasten(d, k2, W)).jaeger).toEqual([]);
     expect(minispielErgebnis(d, k2, W)).toContain("Kevin ist UNFASSBAR! Keiner kam an 300 Lastpunkte ran.");
     expect(minispielErgebnis(d, p2, W)).toContain("Kopfgeld kassiert haben Peter.");
