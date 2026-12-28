@@ -85,7 +85,7 @@ export function minispielAnkuendigung(d: MinispielDaten, spieler: readonly Spiel
       case "kopfgeld":
         return [
           `Gesucht: ${n(namen, d.gejagter)}, tot oder lebendig.`,
-          `Wer bis Sonntag mehr Wochenlast hat als ${n(namen, d.gejagter)}, kassiert das Kopfgeld. Hängt ${n(namen, d.gejagter)} alle ab, gibt's den Titel „Unfassbar“.`,
+          `Wer am Sonntag mehr Wochenlast hat als ${n(namen, d.gejagter)}, kassiert das Kopfgeld. Hängt ${n(namen, d.gejagter)} alle ab, gibt's den Titel „Unfassbar“.`,
         ];
       case "gipfel":
         return [
@@ -156,7 +156,7 @@ export function minispielLage(
       const k = kopfgeld(d, l);
       return {
         text: k.jaeger.length
-          ? `🎯 Halbzeit der Jagd: ${n(namen, d.gejagter)} hat ${z(k.gejagterLast)} Lastpunkte. Geschnappt haben ihn schon: ${k.jaeger.map((id) => n(namen, id)).join(", ")}.`
+          ? `🎯 Halbzeit der Jagd: ${n(namen, d.gejagter)} hat ${z(k.gejagterLast)} Lastpunkte. Davor ${k.jaeger.length === 1 ? "liegt" : "liegen"} gerade ${aufzaehlung(k.jaeger.map((id) => n(namen, id)))}. Geschnappt wird Sonntag.`
           : `🎯 Halbzeit der Jagd: ${n(namen, d.gejagter)} hat ${z(k.gejagterLast)} Lastpunkte, und keiner ist rangekommen. Was seid ihr für Jäger?`,
       };
     }
@@ -232,9 +232,9 @@ export function minispielNachTraining(
       const kn = kopfgeld(d, ln);
       if (ich === d.gejagter) {
         const entwischt = kv.jaeger.filter((id) => !kn.jaeger.includes(id));
-        return entwischt.length ? [`🏃 ${n(namen, ich)} entwischt ${aufzaehlung(entwischt.map((id) => n(namen, id)))} wieder.`] : [];
+        return entwischt.length ? [`🏃 ${n(namen, ich)} schüttelt ${aufzaehlung(entwischt.map((id) => n(namen, id)))} wieder ab.`] : [];
       }
-      return kn.jaeger.includes(ich) && !kv.jaeger.includes(ich) ? [`🎯 ${n(namen, ich)} hat ${n(namen, d.gejagter)} geschnappt! Kopfgeld kassiert.`] : [];
+      return kn.jaeger.includes(ich) && !kv.jaeger.includes(ich) ? [`🎯 ${n(namen, ich)} liegt jetzt vor ${n(namen, d.gejagter)}! Geschnappt wird erst Sonntag.`] : [];
     }
     case "gipfel": {
       const k = gipfel(d, nachher, w);

@@ -260,7 +260,7 @@ export function bombentraeger(d: DatenVon<"bombe">, spieler: readonly Spieler[],
 
 // ---------- Kopfgeldjagd ----------
 
-/** Alle, die mehr Wochenlast haben als der Gejagte, haben ihn geschnappt. */
+/** Alle, die gerade mehr Wochenlast haben als der Gejagte. Geschnappt haben sie ihn erst, wenn das am Wochenende noch so ist. */
 export function kopfgeld(d: DatenVon<"kopfgeld">, l: ReadonlyMap<string, number>): { gejagterLast: number; jaeger: string[] } {
   const gejagterLast = l.get(d.gejagter) ?? 0;
   return { gejagterLast, jaeger: d.spieler.filter((id) => id !== d.gejagter && (l.get(id) ?? 0) > gejagterLast) };

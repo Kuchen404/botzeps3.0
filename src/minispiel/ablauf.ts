@@ -274,12 +274,12 @@ export function minispielFuerApp(db: Db, s: SeasonZeile, tag: string, ich: strin
       const k = kopfgeld(d, l);
       return {
         ...basis,
-        regel: `Wer bis Sonntag mehr Wochenlast hat als ${nm(d.gejagter)}, kassiert das Kopfgeld.`,
+        regel: `Wer am Sonntag mehr Wochenlast hat als ${nm(d.gejagter)}, kassiert das Kopfgeld. Bis dahin ist keiner geschnappt.`,
         status: `🎯 Gesucht: ${nm(d.gejagter)} mit ${z(k.gejagterLast)} Lastpunkten`,
         liste: d.spieler
           .filter((id) => id !== d.gejagter)
           .sort((a, b) => (l.get(b) ?? 0) - (l.get(a) ?? 0))
-          .map((id) => eintrag(id, `${z(l.get(id) ?? 0)}${k.jaeger.includes(id) ? " ✅ geschnappt" : ""}`)),
+          .map((id) => eintrag(id, `${z(l.get(id) ?? 0)}${k.jaeger.includes(id) ? (abgeschlossen ? " ✅ geschnappt" : " · liegt vorn") : ""}`)),
       };
     }
     case "gipfel": {
